@@ -1,0 +1,29 @@
+{
+  "name": "neon-strike",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "server": "tsx server/index.ts",
+    "assets": "python3 scripts/gen_art.py && node scripts/gen-audio.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/physics-test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  },
+  "dependencies": {
+    "@fontsource/orbitron": "^5.1.0",
+    "@fontsource/rajdhani": "^5.1.0",
+    "firebase": "^11.1.0",
+    "qrcode-generator": "^1.4.4",
+    "ws": "^8.18.0"
+  }
+}
