@@ -25,7 +25,7 @@ The client can also be deployed as a static site (Vercel, Netlify and so on) sep
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Headless physics checks: tunnelling, containment, goals, posts, wall pinning |
+| `npm test` | Headless physics checks, then `scripts/features-test.ts` (power-ups, online room stream, nearby helpers, translations, classic-physics fingerprint) |
 | `npx tsx scripts/sim-test.ts` | AI vs AI matches at every difficulty: checks that matches finish, nothing stalls, and harder levels win |
 | `npx tsx scripts/server-test.ts` | Authoritative room logic: goals, win, Elo, rematch, disconnect/reconnect, forfeit |
 | `npm run assets` | Regenerates all art (Python + Pillow + numpy) and audio (Node) |
@@ -43,6 +43,10 @@ The client can also be deployed as a static site (Vercel, Netlify and so on) sep
 | **Style points** | Every match | Bank shots, multi-banks, warp shots, rockets (70+ km/h), long shots, saves, clutch saves; a ×1–×5 combo. Style earns bonus coins. |
 | **Strike Cam** | Every match | The winning goal replays in slow motion with a long trail; **Save clip** records it (MediaRecorder) and opens the share sheet. |
 | **Match stats** | Results → Stats | Shots, saves, save %, top and average shot speed, a shot-speed timeline and a heatmap of where you hit from. |
+| **Power-ups** | Play / Local / Create room / Nearby → Power-ups | Orbs on the centre band every 7–11 s: Big mallet (8 s), Split puck (10 s), Freeze opponent (2.2 s, then 3 s immunity), Magnet (6 s, own half). The last player to touch the puck collects; one power each; a goal clears all. Rules in `shared/powerups.ts`, run by the match authority (device, online host, Node server), so online play is fair. Quick match stays classic. |
+| **Global leaderboards** | Ranks → Global boards | Shared Baniantree SDK boards `neon-style`, `neon-streak`, `neon-rating` (see `deploy/`). |
+| **Nearby** | Multiplayer → Nearby (`#/nearby`) | Two phones on the same Wi-Fi link directly over WebRTC data channels after a QR/code handshake through `neonStrike/rooms/{code}` (deleted once linked). The host phone runs the match; LAN round trip is a few ms. No TURN relay. Friendly, unrated. |
+| **Languages** | Settings → Language | English plus 12 machine-written translations (Tamil, Hindi, Telugu, Kannada, Malayalam, Bengali, Marathi, Spanish, Portuguese, French, Indonesian, Arabic RTL), loaded on demand. |
 | **Accessibility** | Settings | Colour palettes for red–green and blue–yellow colour blindness and high contrast; haptic strength; left-handed HUD. Haptics scale with impact on Android; iOS 18+ gets light ticks. |
 
 Daily puzzles are generated offline and shipped as `public/daily/puzzles.json` (400 days from 2026-12-15). Each one is checked by a solver and tuned to a weekday difficulty curve (Monday easy, Sunday brutal):
@@ -74,7 +78,7 @@ src/
   progression/   profile, XP and levels, coins, achievements, daily rewards, cosmetics
   net/           WebSocket client with auto-reconnect and resume
   ui/            app shell, router, screens, game HUD and overlays
-  core/          storage, settings, i18n (EN / ES / HI / TA)
+  core/          storage, settings, i18n (English + 12 machine-written locales in core/locales)
 ```
 
 **Why not React Native, Phaser or Matter.js?** The game ships as an installable PWA built with TypeScript and Vite, rendered on a plain Canvas 2D layer. That keeps input latency low and the bundle small (about 34 KB of gzipped JS). It runs on every phone browser, and a WebView wrapper (Capacitor, or Expo with `react-native-webview`) can ship it to app stores unchanged. Air hockey has only three bodies, so a custom engine beats Matter.js. It provides continuous collision detection between the puck and fast mallets, closest-point goal jambs, and kinematic mallets. The same file runs unchanged on the server, which keeps online play authoritative.

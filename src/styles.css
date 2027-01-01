@@ -694,3 +694,5 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 /* The table and HUD keep their physical layout; only menus mirror. */
 [dir='rtl'] .game-screen { direction: ltr; }
 [dir='rtl'] .mode-card > .ico:last-child { margin-left: 0; margin-right: auto; transform: scaleX(-1); }
+/* Letter-spacing breaks Indic and Arabic shaping: use normal spacing there. */
+html:is([lang='ta'], [lang='hi'], [lang='te'], [lang='kn'], [lang='ml'], [lang='bn'], [lang='mr'], [lang='ar']) body *:not(canvas) { letter-spacing: normal !important; }

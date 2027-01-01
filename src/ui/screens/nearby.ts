@@ -43,6 +43,7 @@ export function nearbyScreen(nav: Nav, params: URLSearchParams) {
     const n = new P2pNet();
     p2p = n;
     net.use(n);
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__p2p = n;
     offMsg = net.on(onMsg);
     offPhase = n.onPhase(onPhase);
     return n;
