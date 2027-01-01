@@ -1,0 +1,13 @@
+--- a/src/data/boards.json	2027-01-01 09:38:06
++++ b/src/data/boards.json	2027-01-01 09:38:06
+@@ -42,6 +42,9 @@
+     "ra-bomb-battle": { "game": "bomb-maze", "title": "Battle", "sub": "Best Battle score vs CPU bombers on Normal", "unit": "points", "dir": "desc", "min": 1, "max": 15000, "periods": ["all", "week", "day"] },
+     "ra-gold-time": { "game": "gold-escape", "title": "Timer challenge", "sub": "Best Timer challenge run on Normal", "unit": "points", "dir": "desc", "min": 1, "max": 300000, "periods": ["all", "week", "day"] },
+     "ra-gold-daily": { "game": "gold-escape", "title": "Daily level", "sub": "Best score on today's level", "unit": "points", "dir": "desc", "min": 1, "max": 50000, "periods": ["day"] },
+-    "imx-world-weekly": { "game": "india-map-explorer", "title": "Weekly world quiz", "sub": "Kids Map Explorer: 10 world questions, one try a week", "unit": "points", "dir": "desc", "min": 1, "max": 10000, "periods": ["week"] }
++    "imx-world-weekly": { "game": "india-map-explorer", "title": "Weekly world quiz", "sub": "Kids Map Explorer: 10 world questions, one try a week", "unit": "points", "dir": "desc", "min": 1, "max": 10000, "periods": ["week"] },
++    "neon-style": { "game": "neon-strike", "title": "Style", "sub": "Most style points in one match (vs computer or online)", "unit": "points", "dir": "desc", "min": 1, "max": 200000, "periods": ["all", "week", "day"] },
++    "neon-streak": { "game": "neon-strike", "title": "Win streak", "sub": "Most wins in a row", "unit": "wins", "dir": "desc", "min": 1, "max": 500, "periods": ["all", "week"] },
++    "neon-rating": { "game": "neon-strike", "title": "Online rating", "sub": "Elo rating from online matches", "unit": "points", "dir": "desc", "min": 100, "max": 4000, "periods": ["all", "week"] }
+   }
+ }
