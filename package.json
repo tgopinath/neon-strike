@@ -10,7 +10,7 @@
     "server": "tsx server/index.ts",
     "assets": "python3 scripts/gen_art.py && node scripts/gen-audio.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/physics-test.ts"
+    "test": "tsx scripts/physics-test.ts && tsx scripts/features-test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",

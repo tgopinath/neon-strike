@@ -27,5 +27,7 @@ export function fingerprint(seed = 42, steps = 60000) {
   }
   return { hash: h.toString(16), goals, hits };
 }
+if (process.argv[1]?.endsWith("fingerprint.ts")) {
 const fp = fingerprint();
 console.log(JSON.stringify(fp));
+}
