@@ -6,10 +6,7 @@ import { DIFFICULTIES } from '../../game/ai';
 import { WIN_SCORES } from '../../../shared/constants';
 import type { Nav } from '../app';
 
-const DESC = [
-  'Slow reactions, lots of mistakes', 'Learns the basics', 'A fair fight',
-  'Fast and accurate', 'Bank shots and pressure', 'Near-perfect machine',
-];
+const DESC = ['diff0', 'diff1', 'diff2', 'diff3', 'diff4', 'diff5'] as const;
 const COINS = [10, 20, 35, 50, 80, 120];
 const AI_NAMES = ['Rookie-01', 'Spark', 'Vector', 'Nightshade', 'Overclock', 'OMEGA'];
 const AI_AVATARS = ['a6', 'a3', 'a2', 'a4', 'a9', 'a10'];
@@ -47,7 +44,7 @@ export function matchOptions(cfg: { winScore: number; timer: number; suddenDeath
 }
 
 export function playScreen(nav: Nav) {
-  const cfg = load('single-cfg', { difficulty: 2, winScore: 7, timer: 0, suddenDeath: true });
+  const cfg = load('single-cfg', { difficulty: 2, winScore: 7, timer: 0, suddenDeath: true, powerups: false });
   const persist = () => save('single-cfg', cfg);
 
   const list = h('div', { class: 'diff-list', role: 'radiogroup', 'aria-label': t('chooseDifficulty') });
@@ -57,7 +54,7 @@ export function playScreen(nav: Nav) {
       onclick: () => { audio.play('click'); cfg.difficulty = i; persist(); renderList(); },
     },
     h('span', { class: 'diff-pips' }, ...Array.from({ length: 6 }, (_, k) => h('i', { class: k <= i ? 'lit' : '' }))),
-    h('span', { class: 'diff-text' }, h('strong', null, d.name), h('small', null, DESC[i])),
+    h('span', { class: 'diff-text' }, h('strong', null, d.name), h('small', null, t(DESC[i]))),
     h('span', { class: 'diff-reward' }, `+${COINS[i]}`))));
   renderList();
 
@@ -65,10 +62,11 @@ export function playScreen(nav: Nav) {
     h('h2', { class: 'section-h' }, t('chooseDifficulty')),
     list,
     matchOptions(cfg, persist),
+    powerCard(cfg.powerups, (v) => { cfg.powerups = v; persist(); }),
     h('div', { class: 'sticky-cta' },
       btn(t('start'), () => {
         nav.play({
-          mode: 'single', difficulty: cfg.difficulty, winScore: cfg.winScore, timer: cfg.timer, suddenDeath: cfg.suddenDeath,
+          mode: 'single', difficulty: cfg.difficulty, winScore: cfg.winScore, timer: cfg.timer, suddenDeath: cfg.suddenDeath, powerups: cfg.powerups,
           opponent: { name: AI_NAMES[cfg.difficulty], avatar: AI_AVATARS[cfg.difficulty], tag: `AI · ${DIFFICULTIES[cfg.difficulty].name}` },
         });
       }, { cls: 'primary big', icon: 'play' })),
@@ -98,4 +96,14 @@ export function practiceScreen(nav: Nav) {
         opponent: { name: 'Training Bot', avatar: 'a8', tag: cfg.opponent === 'stationary' ? t('stationary') : t('moving') },
       }), { cls: 'primary big', icon: 'play' })),
   );
+}
+
+/** Power-ups switch with a short legend of the four pickups. */
+export function powerCard(value: boolean, onChange: (v: boolean) => void) {
+  const kinds = [['big', 'pwBig', 'pwBigDesc'], ['split', 'pwSplit', 'pwSplitDesc'], ['freeze', 'pwFreeze', 'pwFreezeDesc'], ['magnet', 'pwMagnet', 'pwMagnetDesc']] as const;
+  return h('div', { class: 'card stack power-card' },
+    toggle(t('powerups'), value, onChange),
+    h('ul', { class: 'power-legend' }, ...kinds.map(([k, name, desc]) => h('li', { class: `pw-${k}` },
+      h('i', { class: 'pw-dot' }), h('strong', null, t(name)), h('small', { class: 'muted' }, t(desc))))),
+    h('p', { class: 'muted small' }, t('pwHow')));
 }

@@ -21,6 +21,9 @@ import { StatsCollector, summary, HEAT_COLS, HEAT_ROWS, type MatchStats } from '
 import { StrikeCam, playClip, recordCanvas, shareOrDownload } from '../game/strikecam';
 import { learnShadow } from '../game/rivals';
 import { mutator } from '../game/mutators';
+import { POWER_COLORS } from '../game/renderer';
+import { POWER_KINDS, type PowerKind, type PowerView } from '../../shared/powerups';
+import { submit as submitBoard } from '../net/boards';
 
 export interface PartyLink {
   /** Sides of the extra mallets (index 2.. in the world). */
@@ -62,7 +65,14 @@ export interface GameSetup {
   split?: boolean;
   /** Party: big-screen host, mallets driven by phones. */
   party?: PartyLink;
+  /** In-match power-ups (local matches; online rooms decide on the host). */
+  powerups?: boolean;
+  /** Nearby (WebRTC) match: friendly, unrated. */
+  nearby?: boolean;
 }
+
+const POWER_KEY: Record<PowerKind, 'pwBig' | 'pwSplit' | 'pwFreeze' | 'pwMagnet'> = { big: 'pwBig', split: 'pwSplit', freeze: 'pwFreeze', magnet: 'pwMagnet' };
+export const powerName = (k: PowerKind) => t(POWER_KEY[k]);
 
 const BEAT_WINDOW = 0.11; // seconds either side of a beat
 
@@ -122,6 +132,9 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     pauseBtn,
   );
   if (split) scoreTop.classList.add('mini');
+  // Power-up timers: mine above my HUD, the opponent's under theirs.
+  const powerBot = h('div', { class: 'power-bar bottom', 'aria-live': 'polite' });
+  const powerTop = h('div', { class: `power-bar top ${local2p ? 'flipped' : ''}` });
   const overlay = h('div', { class: 'overlay-layer' });
   const countEl = h('div', { class: 'countdown', 'aria-live': 'assertive' });
   const goalEl = h('div', { class: 'goal-banner' });
@@ -170,7 +183,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     splitScore,
     h('p', null, 'Keep both phones flat, top edges touching. The puck slides in from the other phone.')) : null;
   const screen = h('div', { class: `screen game-screen ${local2p ? 'local2p' : ''} ${split ? 'split' : ''} ${party ? 'party' : ''}` },
-    h('div', { class: 'game-bg' }), canvas, hudTop, hudBot, practiceBar, mutBar, splitInfo, overlay);
+    h('div', { class: 'game-bg' }), canvas, hudTop, hudBot, practiceBar, mutBar, splitInfo, powerTop, powerBot, overlay);
   root.append(screen);
 
   // ---------------------------------------------------------------- engine
@@ -264,7 +277,37 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
       audio.play('start');
     },
     onTick: () => audio.play('tick'),
+    onPower: (side, kind, x, y) => {
+      const col = POWER_COLORS[kind];
+      renderer.fx.wave(x, y, col, 300, 0.45, 0.9);
+      renderer.fx.sparks(x, y, col, 18, 900, 22, 0.5);
+      audio.play('reward', 0.8);
+      if (side === 0 || twoHumans) haptic('style');
+      const flipped = local2p && side === 1;
+      const pt = renderer.toScreen(x, Math.max(120, Math.min(TABLE_H - 120, y)));
+      const who = side === 0 ? (twoHumans ? botName : t('you')) : topName;
+      const el = h('div', { class: `float-style power ${flipped ? 'flipped' : ''}`, style: `left:${pt.x}px;top:${pt.y}px;--c:${col}` },
+        h('strong', null, powerName(kind)),
+        h('small', null, kind === 'freeze' ? `${who} → ${side === 0 ? topName : (twoHumans ? botName : t('you'))}` : who));
+      floatLayer.append(el);
+      setTimeout(() => el.remove(), 1600);
+    },
   };
+
+  let lastPowerKey = '';
+  function renderPowers(pv: PowerView | undefined) {
+    const chips = (side: 0 | 1) => POWER_KINDS
+      .filter((k) => pv && pv[k][side] > 0)
+      .map((k) => ({ k, s: Math.ceil(pv![k][side]) }));
+    const mine = chips(0), theirs = chips(1);
+    const key = JSON.stringify([mine, theirs]);
+    if (key === lastPowerKey) return;
+    lastPowerKey = key;
+    const chip = (c: { k: PowerKind; s: number }) => h('span', { class: `power-chip ${c.k}`, style: `--c:${POWER_COLORS[c.k]}` },
+      h('i', { class: 'pw-dot' }), `${powerName(c.k)} ${c.s}s`);
+    powerBot.replaceChildren(...mine.map(chip));
+    powerTop.replaceChildren(...theirs.map(chip));
+  }
 
   function onPhys(e: PhysEvent) {
     frameEvents.push(e);
@@ -525,6 +568,12 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
         if (won && setup.mode === 'arena') extraAch.push(awardAchievement('arena_win'));
       }
       if (party) extraAch.push(awardAchievement('party_1'));
+      // Global leaderboards (Baniantree SDK). Only real matches against an opponent count.
+      if (!twoHumans && !practice && setup.mode !== 'tournament') {
+        if (stylePts > 0) submitBoard('neon-style', stylePts);
+        if (won && profile.value.streak > 0) submitBoard('neon-streak', profile.value.streak);
+        if (online && !setup.nearby && typeof extra?.rating === 'number' && (extra.rating as number) > 0) submitBoard('neon-rating', extra.rating as number);
+      }
       rewards.unlocked.push(...earned, ...extraAch.filter(Boolean) as Achievement[]);
       earned.length = 0;
     }
@@ -617,6 +666,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
       mutators: setup.mutators,
       goalValue: beatMode ? (s) => mult[s] : undefined,
       team: party?.team,
+      powerups: !!setup.powerups && !practice && !setup.mutators?.length && !party,
     }, hooks);
   ctrlRef = ctrl;
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__ns = { ctrl, renderer, style, stats };
@@ -641,6 +691,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     if (local2p) rs.fogBoth = true;
     if (beatMode) rs.beat = beat.phase();
     renderer.draw(rs, dt);
+    renderPowers(rs.power);
     const live = ctrl.phase === 'playing';
     if (live) gameTime += dt;
     stats.frame(rs, gameTime, dt, live);
@@ -652,7 +703,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     const sc = ctrl.score;
     if (scoreBot.textContent !== String(sc[0]) || scoreTop.textContent !== String(sc[1])) setScore(sc);
     const c = ctrl.clock();
-    const txt = c === null ? (online ? (split ? 'PHONE + PHONE' : 'LIVE') : practice ? '∞' : `${t('winScore')} ${setup.winScore}`) : fmtTime(c);
+    const txt = c === null ? (online ? (split ? 'PHONE + PHONE' : setup.nearby ? `${t('nearby').toUpperCase()}${net.rtt ? ` · ${net.rtt} ms` : ''}` : 'LIVE') : practice ? '∞' : `${t('winScore')} ${setup.winScore}`) : fmtTime(c);
     if (txt !== lastClock) {
       clockEl.textContent = txt;
       clockEl.classList.toggle('urgent', c !== null && c <= 10);

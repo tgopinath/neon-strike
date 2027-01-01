@@ -5,7 +5,7 @@ import { audio } from '../../audio/audio';
 import { net, serverBase, usingFirebase } from '../../net/client';
 import { profile } from '../../progression/profile';
 import { avatarUrl } from '../../progression/cosmetics';
-import { matchOptions, segmented } from './play';
+import { matchOptions, segmented, toggle, powerCard } from './play';
 import { WIN_SCORES } from '../../../shared/constants';
 import type { PlayerInfo, ServerMsg } from '../../../shared/protocol';
 import type { Side } from '../../../shared/types';
@@ -13,7 +13,7 @@ import type { Nav } from '../app';
 import { qrSvg, appLink } from '../qr';
 
 export function multiScreen(nav: Nav) {
-  const cfg = load('local-cfg', { winScore: 7, timer: 0, suddenDeath: true, p2: 'Player 2' });
+  const cfg = load('local-cfg', { winScore: 7, timer: 0, suddenDeath: true, p2: 'Player 2', powerups: false });
   const p2 = h('input', {
     class: 'input', value: cfg.p2, maxlength: '14', 'aria-label': 'Player 2 name',
     oninput: () => { cfg.p2 = p2.value.trim() || 'Player 2'; save('local-cfg', cfg); },
@@ -23,15 +23,20 @@ export function multiScreen(nav: Nav) {
       h('span', { class: 'tile-ico' }, icon('globe', 28)),
       h('span', { class: 'tile-text' }, h('strong', null, t('online')), h('small', null, `${t('quickMatch')} · ${t('createRoom')} · ${t('joinRoom')}`)),
       icon('play', 20)),
+    h('button', { class: 'mode-card nearby', onclick: () => { audio.play('click'); nav.go('/nearby'); } },
+      h('span', { class: 'tile-ico' }, icon('phones', 28)),
+      h('span', { class: 'tile-text' }, h('strong', null, t('nearby')), h('small', null, t('nearbySub'))),
+      icon('play', 20)),
     h('div', { class: 'card stack' },
       h('div', { class: 'row-head' }, icon('users', 22), h('div', null, h('strong', null, t('local')), h('small', { class: 'muted block' }, t('localSub')))),
-      h('div', { class: 'field' }, h('label', null, 'Player 2 (pink, top)'), p2),
-      h('p', { class: 'muted small' }, 'Each player drags in their own half. The top player’s HUD is flipped to face them.')),
+      h('div', { class: 'field' }, h('label', null, t('p2Label')), p2),
+      h('p', { class: 'muted small' }, t('localHint'))),
     matchOptions(cfg, () => save('local-cfg', cfg)),
+    powerCard(cfg.powerups, (v) => { cfg.powerups = v; save('local-cfg', cfg); }),
     h('div', { class: 'sticky-cta' },
       btn(t('start'), () => nav.play({
-        mode: 'local', winScore: cfg.winScore, timer: cfg.timer, suddenDeath: cfg.suddenDeath,
-        opponent: { name: cfg.p2, avatar: 'a2', tag: 'Player 2' },
+        mode: 'local', winScore: cfg.winScore, timer: cfg.timer, suddenDeath: cfg.suddenDeath, powerups: cfg.powerups,
+        opponent: { name: cfg.p2, avatar: 'a2', tag: t('player2') },
       }), { cls: 'primary big', icon: 'play' })),
   );
 }
@@ -41,10 +46,11 @@ type View = 'connecting' | 'error' | 'lobby' | 'queue' | 'room';
 export function onlineScreen(nav: Nav, params: URLSearchParams) {
   const root = h('section', { class: 'setup online' });
   let view: View = 'connecting';
-  let room: { code: string; you: Side; players: (PlayerInfo | null)[]; winScore: number; variant?: 'split' } | null = null;
+  let room: { code: string; you: Side; players: (PlayerInfo | null)[]; winScore: number; variant?: 'split' | 'nearby'; powerups?: boolean } | null = null;
   const wantSplit = params.get('mode') === 'split';
   const splitParam = params.get('split') === '1' || new URLSearchParams(location.search).get('split') === '1';
   let winScore = 7;
+  let powerups = load('online-powerups', false);
   let error = '';
   let launched = false;
   const autoJoin = (params.get('room') ?? new URLSearchParams(location.search).get('room') ?? '').toUpperCase();
@@ -137,7 +143,8 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
         h('div', { class: 'card stack' },
           h('div', { class: 'field' }, h('label', null, `${t('createRoom')} · ${t('winScore')}`),
             segmented(WIN_SCORES.map((v) => ({ value: v as number, label: String(v) })), winScore, (v) => { winScore = v; })),
-          btn(t('createRoom'), () => net.send({ t: 'create', winScore }), { icon: 'users' })),
+          toggle(t('powerups'), powerups, (v) => { powerups = v; save('online-powerups', v); }),
+          btn(t('createRoom'), () => net.send({ t: 'create', winScore, powerups }), { icon: 'users' })),
         h('div', { class: 'card stack' },
           h('div', { class: 'field' }, h('label', null, t('roomCode')), code),
           btn(t('join'), join, { icon: 'play' })));
@@ -174,7 +181,7 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
             } catch { /* user cancelled */ }
           }, { cls: 'small', icon: 'share' })),
         h('div', { class: 'slots' }, slot(r.players[0], 0), h('span', { class: 'vs' }, 'VS'), slot(r.players[1], 1)),
-        h('p', { class: 'muted small' }, `${t('winScore')} ${r.winScore}`),
+        h('p', { class: 'muted small' }, `${t('winScore')} ${r.winScore}${r.powerups ? ` · ${t('powerups')}` : ''}`),
         btn(t('cancel'), () => { net.send({ t: 'leave' }); room = null; view = 'lobby'; render(); }, { cls: 'ghost' }));
     }
     root.replaceChildren(body);
@@ -188,3 +195,4 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
   else connect();
   return root;
 }
+

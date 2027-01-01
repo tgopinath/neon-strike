@@ -28,6 +28,37 @@ const en = {
   dailyShot: 'Daily Shot', arena: 'Arena', rivals: 'Rivals', beatStrike: 'Beat Strike', party: 'Party',
   tvTable: 'TV Table', controller: 'Controller', palette: 'Colour palette', hapticLevel: 'Haptic strength',
   accessibility: 'Accessibility',
+  // home + setup
+  tagline: 'Futuristic air hockey', rivalsSub: 'Personalities & your Shadow', beatSub: 'Hit on the beat',
+  partySub: 'Phone + Phone · TV', multiSub: 'Local, nearby & online', tournamentSub: 'Knockout · 3 rounds',
+  ready: 'ready', comeBack: 'Come back tomorrow', oneShotADay: 'One trick shot a day · 3 tries', triesLeft: 'tries left',
+  newTomorrow: 'new puzzle tomorrow', streakWord: 'streak',
+  diff0: 'Slow reactions, lots of mistakes', diff1: 'Learns the basics', diff2: 'A fair fight',
+  diff3: 'Fast and accurate', diff4: 'Bank shots and pressure', diff5: 'Near-perfect machine',
+  p2Label: 'Player 2 (pink, top)', player2: 'Player 2', localHint: 'Each player drags in their own half. The top player’s HUD is flipped to face them.',
+  on: 'On',
+  // power-ups
+  powerups: 'Power-ups', pwBig: 'Big mallet', pwSplit: 'Split puck', pwFreeze: 'Freeze', pwMagnet: 'Magnet',
+  pwBigDesc: 'Your mallet grows for 8 s', pwSplitDesc: 'A second puck joins for 10 s',
+  pwFreezeDesc: 'Your opponent can’t move for 2 s', pwMagnetDesc: 'Pulls the puck to your mallet in your half for 6 s',
+  pwHow: 'Knock the puck into an orb to claim it: the last player to touch the puck gets the power. One power each at a time; a goal ends them all.',
+  // leaderboards
+  globalBoards: 'Global boards', onlineRanks: 'Online ranks', lbStyle: 'Style', lbStyleSub: 'Most style points in one match',
+  lbStreak: 'Win streak', lbStreakSub: 'Most wins in a row', lbRating: 'Online rating', lbRatingSub: 'Elo rating from online matches',
+  allTime: 'All time', thisWeek: 'This week', today: 'Today', yourBest: 'Your best', noScores: 'No scores yet. Be the first!',
+  boardSoon: 'This global board goes live with the next games-site update. Your best is kept on this device until then.',
+  boardsNote: 'Global boards are shared with games.baniantreee.com. Sign in there to show your name.',
+  ranksFromOnline: 'Rankings come from online matches.', friendsEmpty: 'Players you meet online appear here.',
+  // nearby
+  nearby: 'Nearby', nearbySub: 'Two phones, same Wi-Fi · direct link, lowest lag',
+  nearbyStep1: 'Both phones on the same Wi-Fi.', nearbyStep2: 'One phone taps Host and shows a QR code.',
+  nearbyStep3: 'The other phone scans it (or types the code). The phones then talk directly.',
+  hostNearby: 'Host', joinNearby: 'Join with code', nearbyJoinHint: 'Type the 5-letter code shown on the host phone.',
+  enterCode: 'Enter the 5-letter code', scanToJoin: 'Scan with the other phone', waitingPhone: 'Waiting for the other phone…',
+  linking: 'Linking phones…', linkingSub: 'Setting up a direct link. This takes a few seconds.',
+  nearbyFail: 'Couldn’t link the phones', nearbyFailSub: 'Check both phones are on the same Wi-Fi and try again, or play Online instead.',
+  nearbyNeedsOnline: 'Nearby needs online play to be set up for the first handshake.',
+  machineTranslated: 'Machine translation',
 };
 export type Key = keyof typeof en;
 
