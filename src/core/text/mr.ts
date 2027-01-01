@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "पुन्हा प्रयत्न करा",
   "Forfeit tournament": "स्पर्धा सोडा",
   "Champion! +{0} coins{1}": "विजेता! +{0} नाणी{1}",
-  "{0} won · +{1} coins": "{0} जिंकला · +{1} नाणी",
+  "{0} won · +{1} coins": "{0}: विजय · +{1} नाणी",
   "Daily Shot table": "डेली शॉट टेबल",
   "Drag your mallet to take the shot": "शॉट घेण्यासाठी तुमचा मॅलेट ओढा",
   "DAILY SHOT #{0}{1}": "डेली शॉट #{0}{1}",

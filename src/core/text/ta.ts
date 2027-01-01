@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "மீண்டும் முயல்",
   "Forfeit tournament": "போட்டியை விடு",
   "Champion! +{0} coins{1}": "சாம்பியன்! +{0} நாணயங்கள்{1}",
-  "{0} won · +{1} coins": "{0} வென்றார் · +{1} நாணயங்கள்",
+  "{0} won · +{1} coins": "{0}: வெற்றி · +{1} நாணயங்கள்",
   "Daily Shot table": "தினசரி ஷாட் மேசை",
   "Drag your mallet to take the shot": "ஷாட் அடிக்க உங்கள் மேலட்டை இழுக்கவும்",
   "DAILY SHOT #{0}{1}": "தினசரி ஷாட் #{0}{1}",

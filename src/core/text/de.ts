@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "Erneut versuchen",
   "Forfeit tournament": "Turnier aufgeben",
   "Champion! +{0} coins{1}": "Champion! +{0} Münzen{1}",
-  "{0} won · +{1} coins": "{0} hat gewonnen · +{1} Münzen",
+  "{0} won · +{1} coins": "{0}: gewonnen · +{1} Münzen",
   "Daily Shot table": "Tisch des täglichen Schusses",
   "Drag your mallet to take the shot": "Ziehe deinen Schläger, um den Schuss auszuführen",
   "DAILY SHOT #{0}{1}": "TÄGLICHER SCHUSS #{0}{1}",

@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "再试一次",
   "Forfeit tournament": "放弃锦标赛",
   "Champion! +{0} coins{1}": "冠军！+{0} 金币{1}",
-  "{0} won · +{1} coins": "{0} 获胜 · +{1} 金币",
+  "{0} won · +{1} coins": "{0}: 胜利 · +{1} 金币",
   "Daily Shot table": "每日一击球桌",
   "Drag your mallet to take the shot": "拖动球槌进行射门",
   "DAILY SHOT #{0}{1}": "每日一击 #{0}{1}",

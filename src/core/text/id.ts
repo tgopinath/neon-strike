@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "Coba lagi",
   "Forfeit tournament": "Mundur dari turnamen",
   "Champion! +{0} coins{1}": "Juara! +{0} koin{1}",
-  "{0} won · +{1} coins": "{0} menang · +{1} koin",
+  "{0} won · +{1} coins": "{0}: menang · +{1} koin",
   "Daily Shot table": "Meja Tembakan Harian",
   "Drag your mallet to take the shot": "Geser mallet-mu untuk menembak",
   "DAILY SHOT #{0}{1}": "TEMBAKAN HARIAN #{0}{1}",

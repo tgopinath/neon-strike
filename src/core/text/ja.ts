@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "もう一度挑戦",
   "Forfeit tournament": "トーナメントを棄権",
   "Champion! +{0} coins{1}": "チャンピオン！ +{0} コイン{1}",
-  "{0} won · +{1} coins": "{0} の勝利 · +{1} コイン",
+  "{0} won · +{1} coins": "{0}: 勝利 · +{1} コイン",
   "Daily Shot table": "デイリーショットテーブル",
   "Drag your mallet to take the shot": "マレットをドラッグしてショット",
   "DAILY SHOT #{0}{1}": "デイリーショット #{0}{1}",

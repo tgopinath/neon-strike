@@ -73,7 +73,7 @@ export function tournamentScreen(nav: Nav) {
     const bracket = h('div', { class: 'bracket' }, ...[0, 1, 2, 3].map((r) => {
       const list = s.rounds[r];
       return h('div', { class: 'b-col' },
-        h('small', { class: 'b-head' }, r < 3 ? ROUND_NAME[r] : t('champion')),
+        h('small', { class: 'b-head' }, r < 3 ? tr(ROUND_NAME[r]) : t('champion')),
         ...(list ?? Array.from({ length: 8 >> r }, () => -1)).map((idx, i) => {
           const e = idx >= 0 ? s.entrants[idx] : null;
           const lost = s.rounds[r + 1] && idx >= 0 && !s.rounds[r + 1].includes(idx);
@@ -97,7 +97,7 @@ export function tournamentScreen(nav: Nav) {
       const opp = s.entrants[cur[myIdx % 2 ? myIdx - 1 : myIdx + 1]];
       const diff = ROUND_DIFF[s.round];
       cta = h('div', { class: 'card next-match' },
-        h('small', { class: 'muted' }, `${t('round')} ${s.round + 1} · ${ROUND_NAME[s.round]}`),
+        h('small', { class: 'muted' }, `${t('round')} ${s.round + 1} · ${tr(ROUND_NAME[s.round])}`),
         h('div', { class: 'vs-row' },
           h('div', { class: 'vs-p blue' }, h('img', { src: avatarUrl(profile.value.avatar), alt: '' }), h('strong', null, t('you'))),
           h('span', { class: 'vs' }, 'VS'),
@@ -112,7 +112,8 @@ export function tournamentScreen(nav: Nav) {
     nav.play({
       mode: 'tournament', difficulty: diff, winScore: 5, timer: 0, suddenDeath: false,
       opponent: { name: opp.name, avatar: opp.avatar, tag: `${tr(ROUND_NAME[store.value.round])} · ${tr(DIFFICULTIES[diff].name)}` },
-      onExit: () => nav.go('/tournament', true),
+      // Same address as before the match, so the router keeps this page: show the new round here.
+      onExit: () => { nav.go('/tournament', true); render(); },
       resultActions: (won, wrap) => {
         const s = advance(store.value, !!won);
         store.set(s);
@@ -120,7 +121,7 @@ export function tournamentScreen(nav: Nav) {
         if (won && s.result === 'champion') {
           addCoins(CHAMPION_COINS);
           const a = awardAchievement('champion');
-          note = tr('Champion! +{0} coins{1}', CHAMPION_COINS, a ? ` · ${tr(a.name)} +${a.coins}` : '');
+          note = tr('Champion! +{0} coins{1}', CHAMPION_COINS, a ? ` · ${tr(a.name)} \u2066+${a.coins}\u2069` : '');
           audio.play('reward');
         } else if (won) {
           addCoins(ROUND_COINS[s.round - 1]);
@@ -129,7 +130,6 @@ export function tournamentScreen(nav: Nav) {
           addCoins(20);
           note = `${t('eliminated')} · ${tr('+{0} coins', 20)}`;
         }
-        toast(note, won ? 'good' : 'info');
         wrap.append(h('div', { class: 'tourney-note' }, note));
         wrap.append(btn(won && !s.result ? t('nextRound') : t('tournament'), () => {
           (wrap.closest('.game-screen') as HTMLElement & { requestBack?: () => void })?.requestBack?.();

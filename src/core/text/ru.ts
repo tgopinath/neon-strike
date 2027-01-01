@@ -367,7 +367,7 @@ const d: TextDict = {
   "Try again": "Попробовать снова",
   "Forfeit tournament": "Покинуть турнир",
   "Champion! +{0} coins{1}": "Чемпион! +{0} монет{1}",
-  "{0} won · +{1} coins": "{0} победил · +{1} монет",
+  "{0} won · +{1} coins": "{0}: победа · +{1} монет",
   "Daily Shot table": "Стол ежедневного удара",
   "Drag your mallet to take the shot": "Потяните биту, чтобы ударить",
   "DAILY SHOT #{0}{1}": "ЕЖЕДНЕВНЫЙ УДАР #{0}{1}",
