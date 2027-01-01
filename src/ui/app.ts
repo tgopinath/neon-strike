@@ -11,6 +11,7 @@ import { MenuBackdrop } from './menuBg';
 import { homeScreen } from './screens/home';
 import { playScreen, practiceScreen } from './screens/play';
 import { multiScreen, onlineScreen } from './screens/multiplayer';
+import { nearbyScreen } from './screens/nearby';
 import { tournamentScreen } from './screens/tournament';
 import { leaderboardScreen } from './screens/leaderboard';
 import { profileScreen } from './screens/profile';
@@ -43,6 +44,7 @@ const ROUTES: Record<string, Route> = {
   '/practice': { render: practiceScreen, title: 'practice' },
   '/multi': { render: multiScreen, title: 'multiplayer' },
   '/online': { render: onlineScreen, title: 'online' },
+  '/nearby': { render: nearbyScreen, title: 'nearby' },
   '/tournament': { render: tournamentScreen, title: 'tournament' },
   '/ranks': { render: leaderboardScreen, tab: '/ranks', title: 'leaderboard' },
   '/profile': { render: profileScreen, tab: '/profile', title: 'profile' },

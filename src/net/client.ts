@@ -160,7 +160,42 @@ class LazyFbNet implements Net {
   disconnect() { this.impl?.disconnect(); }
 }
 
-export const net: Net = usingFirebase ? new LazyFbNet() : new WsNet();
+/**
+ * The transport the game uses. Normally the online one (Firebase or the WebSocket
+ * server); Nearby play swaps in a WebRTC peer-to-peer link for one session and
+ * hands back to the online transport on disconnect.
+ */
+class SwitchNet implements Net {
+  private override: Net | null = null;
+  private hs = new Set<Handler>();
+  private ss = new Set<(s: NetStatus) => void>();
+  constructor(private base: Net) { this.attach(base); }
+  private get cur() { return this.override ?? this.base; }
+  private attach(n: Net) {
+    n.on((m) => { if (this.cur === n) this.hs.forEach((h) => h(m)); });
+    n.onStatus((s) => { if (this.cur === n) this.ss.forEach((f) => f(s)); });
+  }
+  /** Route everything through `n` until it disconnects (null = back to online). */
+  use(n: Net | null) {
+    if (n && n !== this.override) this.attach(n);
+    this.override = n;
+  }
+  get usingOverride() { return !!this.override; }
+  get status() { return this.cur.status; }
+  get rtt() { return this.cur.rtt; }
+  get inRoom() { return this.cur.inRoom; }
+  get interpDelay() { return this.cur.interpDelay; }
+  on(fn: Handler) { this.hs.add(fn); return () => this.hs.delete(fn); }
+  onStatus(fn: (s: NetStatus) => void) { this.ss.add(fn); return () => this.ss.delete(fn); }
+  connect() { return this.cur.connect(); }
+  send(m: ClientMsg) { this.cur.send(m); }
+  disconnect() {
+    const o = this.override;
+    if (o) { this.override = null; o.disconnect(); } else this.base.disconnect();
+  }
+}
+
+export const net = new SwitchNet(usingFirebase ? new LazyFbNet() : new WsNet());
 
 /** The id the online leaderboard knows this player by. */
 export async function onlineId(fallback: string) {

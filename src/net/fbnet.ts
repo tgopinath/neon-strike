@@ -91,6 +91,8 @@ export class FbNet {
   onStatus(fn: (s: NetStatus) => void) { this.statusHandlers.add(fn); return () => this.statusHandlers.delete(fn); }
   /** 'split' = Phone + Phone room. */
   variant: 'split' | '' = '';
+  /** Power-ups on for the room this player creates. */
+  private powerups = false;
   private emit(m: ServerMsg) {
     if (m.t === 'room') { this.inRoom = true; if (this.variant) m = { ...m, variant: this.variant }; }
     this.handlers.forEach((h) => h(m));
@@ -147,6 +149,7 @@ export class FbNet {
     switch (m.t) {
       case 'create':
         this.variant = m.variant ?? '';
+        this.powerups = m.powerups === true;
         this.createRoom(WIN_SCORES.includes(m.winScore as never) ? m.winScore : DEFAULT_WIN_SCORE, false); break;
       case 'join': this.joinRoom(m.code.toUpperCase().trim()); break;
       case 'quick': this.quick(); break;
@@ -177,6 +180,7 @@ export class FbNet {
       const res = await runTransaction(ref(db, `${ROOT}/rooms/${code}`), (cur) => (cur ? undefined : {
         host: { ...this.me!, uid: this.uid, connected: true }, winScore, public: isPublic, created: Date.now(),
         ...(this.variant ? { variant: this.variant } : {}),
+        ...(this.powerups ? { powerups: true } : {}),
       }));
       if (res.committed) break;
       code = '';
@@ -186,7 +190,7 @@ export class FbNet {
     return code;
   }
 
-  private becomeHost(code: string, winScore: number, restoreScore?: [number, number]) {
+  private becomeHost(code: string, winScore: number, restoreScore?: [number, number], powerups = this.powerups) {
     const { db } = fb();
     this.role = 'host';
     this.code = code;
@@ -194,7 +198,7 @@ export class FbNet {
     this.save({ code, role: 'host' });
     const hostConn = ref(db, `${ROOT}/rooms/${code}/host/connected`);
     onDisconnect(hostConn).set(false);
-    const room = new Room(code, winScore, this.book, () => { if (this.room === room) this.room = null; });
+    const room = new Room(code, winScore, this.book, () => { if (this.room === room) this.room = null; }, false, powerups);
     this.room = room;
     room.add({ info: { ...this.me! }, ws: this.hostSock, resume: 'host', rematch: false });
 
@@ -270,6 +274,10 @@ export class FbNet {
       if (!isRejoin) this.emit({ t: 'error', code: 'room-not-found', msg: 'No room with that code.' });
       return;
     }
+    if (roomSnap.child('nearby').val() === true) {
+      this.emit({ t: 'error', code: 'bad-request', msg: 'That’s a Nearby code. Open Multiplayer → Nearby to join it.' });
+      return;
+    }
     this.variant = roomSnap.child('variant').val() === 'split' ? 'split' : '';
     if (roomSnap.child('host/uid').val() === this.uid || roomSnap.child('host/id').val() === this.uid) {
       this.emit({ t: 'error', code: 'bad-request', msg: 'That’s your own room code.' });
@@ -321,6 +329,7 @@ export class FbNet {
   private async quick() {
     this.leave();
     this.variant = '';
+    this.powerups = false; // quick match is always classic rules
     const { db } = fb();
     const myCode = await this.createRoom(DEFAULT_WIN_SCORE, true);
     if (!myCode) return;
@@ -355,7 +364,7 @@ export class FbNet {
     if (!v || (v.host?.id !== this.uid)) { this.clearSaved(); return; }
     await set(ref(db, `${ROOT}/rooms/${s.code}/host/connected`), true);
     this.variant = v.variant === 'split' ? 'split' : '';
-    this.becomeHost(s.code, v.winScore ?? DEFAULT_WIN_SCORE, v.score);
+    this.becomeHost(s.code, v.winScore ?? DEFAULT_WIN_SCORE, v.score, v.powerups === true);
   }
 
   private leave() {
