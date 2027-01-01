@@ -3,6 +3,7 @@
 import { createWorld, step, resetPuck, resetMallets } from '../shared/physics';
 import { PHYS_DT, TABLE_W, TABLE_H } from '../shared/constants';
 import type { PhysEvent, Side, World } from '../shared/types';
+import { createPowers, powersBefore, powersAfter, powersOnGoal, powersReset, powerSnap, POWER_KINDS, type PowerState } from '../shared/powerups';
 import {
   RECONNECT_GRACE_MS, SNAPSHOT_HZ,
   type MatchState, type NetEvent, type PlayerInfo, type ServerMsg,
@@ -40,6 +41,8 @@ export class Room {
   private startedAt = 0;
   private pausedFor = 0;
   closed = false;
+  /** In-match power-ups (null = classic rules). */
+  readonly pw: PowerState | null;
 
   constructor(
     readonly code: string,
@@ -47,7 +50,9 @@ export class Room {
     private lb: RatingBook,
     private onClose: (room: Room) => void,
     readonly isPublic = false,
+    readonly powerups = false,
   ) {
+    this.pw = powerups ? createPowers() : null;
     this.timer = setInterval(() => this.loop(), 1000 / 120);
   }
 
@@ -145,6 +150,7 @@ export class Room {
       this.score = [0, 0];
       this.startedAt = Date.now();
       this.pausedFor = 0;
+      if (this.pw) powersReset(this.world, this.pw);
       resetMallets(this.world);
       resetPuck(this.world);
     }
@@ -201,7 +207,15 @@ export class Room {
     this.acc += dt;
     const ev: PhysEvent[] = [];
     while (this.acc >= PHYS_DT) {
-      step(this.world, PHYS_DT, ev);
+      if (this.pw) {
+        powersBefore(this.world, this.pw, PHYS_DT);
+        const stepEv: PhysEvent[] = [];
+        step(this.world, PHYS_DT, stepEv);
+        for (const pe of powersAfter(this.world, this.pw, PHYS_DT, stepEv)) {
+          if (pe.t === 'pick') this.events.push([3, pe.side, POWER_KINDS.indexOf(pe.kind), Math.round(pe.x), Math.round(pe.y)]);
+        }
+        ev.push(...stepEv);
+      } else step(this.world, PHYS_DT, ev);
       this.acc -= PHYS_DT;
       this.tick++;
     }
@@ -218,6 +232,7 @@ export class Room {
   }
 
   private onGoal(side: Side) {
+    if (this.pw) powersOnGoal(this.world, this.pw);
     this.score[side]++;
     this.broadcast({ t: 'goal', side, score: this.score });
     if (this.score[side] >= this.winScore) {
@@ -238,6 +253,11 @@ export class Room {
       m: [r(a.x), r(a.y), r(b.x), r(b.y)],
       s: this.score,
     };
+    if (this.pw) {
+      msg.pw = powerSnap(this.pw);
+      const xp = this.world.extraPucks;
+      if (xp?.length) msg.xp = xp.flatMap((q) => [r(q.x), r(q.y)]);
+    }
     if (this.events.length) { msg.ev = this.events; this.events = []; }
     this.broadcast(msg);
   }
@@ -248,6 +268,7 @@ export class Room {
       if (!s?.ws) continue;
       send(s.ws, {
         t: 'room', code: this.code, you: side, winScore: this.winScore, state: this.state,
+        ...(this.powerups ? { powerups: true } : {}),
         players: this.slots.map((x) => (x ? x.info : null)),
       });
     }

@@ -10,6 +10,38 @@ import {
   TABLE_W, TABLE_H, CENTER_Y, PUCK_R, MALLET_R, GOAL_W, GOAL_X0, GOAL_X1,
 } from '../../shared/constants';
 import type { Mods } from '../../shared/types';
+import { BIG_SCALE, ORB_R, type PowerKind, type PowerView } from '../../shared/powerups';
+
+/** Power-up colours (also used by the HUD). */
+export const POWER_COLORS: Record<PowerKind, string> = { big: '#ffb020', split: '#b46cff', freeze: '#7fe7ff', magnet: '#ff5c7a' };
+
+/** Simple vector glyph for a power (unit size ~1, centred). Shared with the HUD icons. */
+export function powerGlyph(g: CanvasRenderingContext2D, kind: PowerKind, x: number, y: number, r: number) {
+  g.save();
+  g.translate(x, y);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.lineWidth = r * 0.16;
+  g.beginPath();
+  if (kind === 'big') {
+    g.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+    g.moveTo(-r * 0.3, 0); g.lineTo(r * 0.3, 0); g.moveTo(0, -r * 0.3); g.lineTo(0, r * 0.3);
+  } else if (kind === 'split') {
+    g.arc(-r * 0.32, r * 0.12, r * 0.3, 0, Math.PI * 2);
+    g.moveTo(r * 0.62, -r * 0.12); g.arc(r * 0.32, -r * 0.12, r * 0.3, 0, Math.PI * 2);
+  } else if (kind === 'freeze') {
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI) / 3;
+      g.moveTo(Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7); g.lineTo(-Math.cos(a) * r * 0.7, -Math.sin(a) * r * 0.7);
+    }
+  } else {
+    g.moveTo(-r * 0.45, -r * 0.55); g.lineTo(-r * 0.45, r * 0.05);
+    g.arc(0, r * 0.05, r * 0.45, Math.PI, 0, true);
+    g.lineTo(r * 0.45, -r * 0.55);
+  }
+  g.stroke();
+  g.restore();
+}
 import { ART, img, tinted, puckImg, malletImg } from './assets';
 import { Effects } from './effects';
 import type { Theme } from '../progression/cosmetics';
@@ -37,6 +69,8 @@ export interface RenderState {
   hideOpp?: boolean;
   /** Gates already passed (bitmask), Daily Shot. */
   gatesDone?: number;
+  /** Power-ups: orb and per-side effects (view sides: 0 = bottom). */
+  power?: PowerView;
 }
 
 export interface Look {
@@ -237,6 +271,28 @@ export class Renderer {
   onGoalGlow(scorer: 0 | 1) { this.goalGlow[scorer === 0 ? 1 : 0] = 1; }
   resetTrail() { this.trail.length = 0; }
 
+  private drawOrb(g: CanvasRenderingContext2D, x: number, y: number, kind: PowerKind, ttl: number) {
+    const c = POWER_COLORS[kind];
+    const blink = ttl < 2 ? (Math.sin(this.time * 18) > 0 ? 1 : 0.35) : 1;
+    const pulse = 1 + Math.sin(this.time * 5) * 0.07;
+    g.save();
+    g.globalAlpha = blink;
+    g.globalCompositeOperation = 'lighter';
+    const grad = g.createRadialGradient(x, y, ORB_R * 0.2, x, y, ORB_R * 1.9);
+    grad.addColorStop(0, hexA(c, 0.55));
+    grad.addColorStop(1, hexA(c, 0));
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x, y, ORB_R * 1.9, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(8,10,24,0.85)';
+    g.strokeStyle = c;
+    g.lineWidth = 6;
+    g.beginPath(); g.arc(x, y, ORB_R * pulse, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = '#ffffff';
+    powerGlyph(g, kind, x, y, ORB_R * 0.8);
+    g.restore();
+  }
+
   draw(s: RenderState, dt: number) {
     this.time += dt;
     this.fx.update(dt);
@@ -336,13 +392,37 @@ export class Renderer {
       g.globalAlpha = 1;
     }
 
+    // power-up orb
+    const pw = s.power;
+    if (pw?.orb) this.drawOrb(g, pw.orb.x, pw.orb.y, pw.orb.kind, pw.orb.ttl);
+
     // mallets
     g.globalCompositeOperation = 'source-over';
-    const ms = MALLET_R * (ART.sprite / ART.malletBody);
+    const ms0 = MALLET_R * (ART.sprite / ART.malletBody);
     s.mallets.forEach((m, i) => {
       if (i === 1 && s.hideOpp) return;
       const im = malletImg(this.look.malletSkins[i]);
+      const ms = pw && pw.big[i] > 0 ? ms0 * BIG_SCALE : ms0;
+      if (pw && pw.magnet[i] > 0) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = POWER_COLORS.magnet;
+        g.globalAlpha = 0.55;
+        g.lineWidth = 5;
+        g.setLineDash([20, 16]);
+        g.lineDashOffset = -this.time * 90;
+        g.beginPath(); g.arc(m.x, m.y, MALLET_R * 2.4, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
       g.drawImage(im, m.x - ms / 2, m.y - ms / 2, ms, ms);
+      if (pw && pw.freeze[i] > 0) {
+        g.save();
+        g.fillStyle = 'rgba(160,240,255,0.42)';
+        g.beginPath(); g.arc(m.x, m.y, MALLET_R * 1.08, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#e8fdff';
+        powerGlyph(g, 'freeze', m.x, m.y, MALLET_R * 0.9);
+        g.restore();
+      }
       if (this.malletFlash[i] > 0) {
         g.globalCompositeOperation = 'lighter';
         g.globalAlpha = this.malletFlash[i];
@@ -354,7 +434,7 @@ export class Renderer {
       }
     });
     s.more?.forEach((m) => {
-      g.drawImage(malletImg(this.look.malletSkins[m.side]), m.x - ms / 2, m.y - ms / 2, ms, ms);
+      g.drawImage(malletImg(this.look.malletSkins[m.side]), m.x - ms0 / 2, m.y - ms0 / 2, ms0, ms0);
     });
 
     // puck(s)

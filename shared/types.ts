@@ -15,6 +15,8 @@ export interface Mallet {
   vx: number; vy: number;
   /** Where the controller (finger, AI, network) wants the mallet to be. */
   tx: number; ty: number;
+  /** Radius override (Big Mallet power-up). Absent = MALLET_R. */
+  r?: number;
 }
 
 /** A circle the puck bounces off. Moving blockers sweep along x. */

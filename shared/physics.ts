@@ -21,6 +21,8 @@ import {
 import type { World, Mallet, Puck, PhysEvent, Side, Obstacle } from './types';
 
 const HIT_R = PUCK_R + MALLET_R;
+/** Contact distance for a mallet (power-ups can grow one; absent = classic size). */
+const hitR = (m: Mallet) => (m.r === undefined ? HIT_R : PUCK_R + m.r);
 const JAMB_DEPTH = 220;
 
 export function createWorld(): World {
@@ -166,7 +168,7 @@ function stepPuck(world: World, p: Puck, k: number, dt: number, all: MalletRef[]
   let hit: { t: number; i: number } | null = null;
   for (let i = 0; i < all.length; i++) {
     const m = all[i].m;
-    const t = sweep(px0, py0, px1, py1, m0[i].x, m0[i].y, m.x, m.y);
+    const t = sweep(px0, py0, px1, py1, m0[i].x, m0[i].y, m.x, m.y, hitR(m));
     if (t !== null && (!hit || t < hit.t)) hit = { t, i };
   }
   if (hit) {
@@ -201,8 +203,8 @@ function stepPuck(world: World, p: Puck, k: number, dt: number, all: MalletRef[]
       out.push({ type: 'mallet', side, intensity: clamp(-vn / 3000, 0.05, 1), x: pcx, y: pcy, puck: k, who: all[i].who });
     }
     // Place the puck on the contact surface and spend the remaining time.
-    pcx = mcx + nx * (HIT_R + 0.5);
-    pcy = mcy + ny * (HIT_R + 0.5);
+    pcx = mcx + nx * (hitR(m) + 0.5);
+    pcy = mcy + ny * (hitR(m) + 0.5);
     const rest = (1 - t) * dt;
     px1 = pcx + p.vx * rest;
     py1 = pcy + p.vy * rest;
@@ -344,12 +346,12 @@ function moveMallet(m: Mallet, side: Side, dt: number) {
  */
 function sweep(
   px0: number, py0: number, px1: number, py1: number,
-  mx0: number, my0: number, mx1: number, my1: number,
+  mx0: number, my0: number, mx1: number, my1: number, R: number = HIT_R,
 ): number | null {
   const rx = px0 - mx0, ry = py0 - my0;
   const dx = (px1 - px0) - (mx1 - mx0);
   const dy = (py1 - py0) - (my1 - my0);
-  const c = rx * rx + ry * ry - HIT_R * HIT_R;
+  const c = rx * rx + ry * ry - R * R;
   if (c < 0) return 0; // already touching at the start of the step
   const a = dx * dx + dy * dy;
   if (a < 1e-9) return null;
@@ -429,6 +431,7 @@ function bounceWall(p: Puck, nx: number, ny: number, out: PhysEvent[], k = 0) {
 function separate(world: World, all: MalletRef[] = allMallets(world)) {
   for (const p of allPucks(world)) {
     all.forEach(({ m, side }) => {
+      const HIT_R = hitR(m);
       const dx = m.x - p.x, dy = m.y - p.y;
       const d = Math.hypot(dx, dy);
       if (d >= HIT_R) return;

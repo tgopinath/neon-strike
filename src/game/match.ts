@@ -10,6 +10,10 @@ import type { MatchState, ServerMsg, NetEvent } from '../../shared/protocol';
 import { AiController, DIFFICULTIES, type AiLevel } from './ai';
 import { applyMutators, onScoreMutators, threatPuck, mutator } from './mutators';
 import type { RenderState } from './renderer';
+import {
+  createPowers, powersBefore, powersAfter, powersOnGoal, powersReset, powerView, viewFromSnap,
+  POWER_KINDS, BIG_SCALE, type PowerState, type PowerKind, type PowerView,
+} from '../../shared/powerups';
 import { net } from '../net/client';
 
 export type Phase = MatchState;
@@ -22,6 +26,8 @@ export interface MatchHooks {
   onOver(winner: Side | -1, score: [number, number], duration: number, extra?: Record<string, unknown>): void;
   onOvertime?(): void;
   onTick?(secondsLeft: number): void;
+  /** A power-up was collected (side in view terms: 0 = bottom / me). */
+  onPower?(side: Side, kind: PowerKind, x: number, y: number): void;
 }
 
 export interface Controller {
@@ -55,6 +61,10 @@ export interface LocalOptions {
   goalValue?: (scorer: Side) => number;
   /** Extra mallets for party play, by side. */
   team?: Side[];
+  /** In-match power-ups (shared/powerups.ts). */
+  powerups?: boolean;
+  /** Seed for power-up spawns (tests). */
+  seed?: number;
 }
 
 export class LocalMatch implements Controller {
@@ -71,9 +81,11 @@ export class LocalMatch implements Controller {
   private lastTick = -1;
   private ai: AiController | null;
   private beforePause: Phase = 'playing';
+  readonly pw: PowerState | null;
 
   constructor(private opt: LocalOptions, private hooks: MatchHooks) {
     this.timeLeft = opt.timer;
+    this.pw = opt.powerups && !opt.mutators?.length ? createPowers(opt.seed) : null;
     this.ai = opt.ai !== null ? new AiController(opt.aiLevel ?? DIFFICULTIES[opt.ai]) : null;
     if (opt.practice) this.applyPractice(opt.practice);
     if (opt.team?.length) this.world.more = opt.team.map((side) => ({ side, m: makeM(side) }));
@@ -119,6 +131,7 @@ export class LocalMatch implements Controller {
         }
       }
       this.ai?.reset();
+      if (this.pw) powersReset(this.world, this.pw);
     }
     resetPuck(this.world);
     this.world.puckActive = false;
@@ -168,7 +181,15 @@ export class LocalMatch implements Controller {
     while (this.acc >= PHYS_DT) {
       this.snapPrev();
       this.ai?.update(this.world.extraPucks ? { ...this.world, puck: threatPuck(this.world, 1) } : this.world, PHYS_DT);
-      step(this.world, PHYS_DT, ev);
+      if (this.pw) {
+        powersBefore(this.world, this.pw, PHYS_DT);
+        const stepEv: PhysEvent[] = [];
+        step(this.world, PHYS_DT, stepEv);
+        for (const pe of powersAfter(this.world, this.pw, PHYS_DT, stepEv)) {
+          if (pe.t === 'pick') this.hooks.onPower?.(pe.side, pe.kind, pe.x, pe.y);
+        }
+        ev.push(...stepEv);
+      } else step(this.world, PHYS_DT, ev);
       this.acc -= PHYS_DT;
       if (ev.some((e) => e.type === 'goal')) { this.acc = 0; break; }
     }
@@ -196,6 +217,7 @@ export class LocalMatch implements Controller {
   }
 
   private goal(scorer: Side) {
+    if (this.pw) powersOnGoal(this.world, this.pw);
     this.score[scorer] += this.opt.goalValue?.(scorer) ?? 1;
     if (this.opt.mutators?.length) onScoreMutators(this.world, this.opt.mutators, this.score);
     this.hooks.onGoal(scorer, [...this.score] as [number, number]);
@@ -253,6 +275,7 @@ export class LocalMatch implements Controller {
       mods: this.world.mods,
       time: this.world.time,
       fog: this.fog,
+      power: this.pw ? powerView(this.pw) : undefined,
     };
   }
 
@@ -306,6 +329,7 @@ interface Snap {
   t: number;
   px: number; py: number; vx: number; vy: number;
   m: [number, number, number, number];
+  pw?: number[]; xp?: number[];
 }
 
 
@@ -336,7 +360,7 @@ export class OnlineMatch implements Controller {
   private onMsg(m: ServerMsg) {
     switch (m.t) {
       case 'snap': {
-        this.buf.push({ t: performance.now(), px: m.p[0], py: m.p[1], vx: m.p[2], vy: m.p[3], m: m.m });
+        this.buf.push({ t: performance.now(), px: m.p[0], py: m.p[1], vx: m.p[2], vy: m.p[3], m: m.m, pw: m.pw, xp: m.xp });
         if (this.buf.length > 30) this.buf.shift();
         this.score = this.you === 0 ? [m.s[0], m.s[1]] : [m.s[1], m.s[0]];
         if (m.st !== this.phase && m.st !== 'paused') this.setPhase(m.st);
@@ -381,6 +405,11 @@ export class OnlineMatch implements Controller {
   }
 
   private event(e: NetEvent) {
+    if (e[0] === 3) {
+      const kind = POWER_KINDS[e[2]];
+      if (kind) this.hooks.onPower?.(this.view(e[1]), kind, this.flipX(e[3]), this.flipY(e[4]));
+      return;
+    }
     const type = (['wall', 'mallet', 'goal'] as const)[e[0]];
     if (type === 'goal') return; // handled by 'goal' message
     this.hooks.onEvent({
@@ -389,8 +418,12 @@ export class OnlineMatch implements Controller {
     });
   }
 
+  /** My power-up state from the latest snapshot (view sides). */
+  private pv: PowerView | null = null;
+
   setTarget(side: Side, x: number, y: number) {
     if (side !== 0) return;
+    if (this.pv && this.pv.freeze[0] > 0) return; // frozen: the host holds my mallet still
     const c = clampToZone(0, x, y);
     this.me = c;
     this.dirty = true;
@@ -424,8 +457,21 @@ export class OnlineMatch implements Controller {
     }
     let pv = { x: this.flipX(px), y: this.flipY(py) };
     const o = { x: this.flipX(opp.x), y: this.flipY(opp.y) };
+    // Power-ups: convert server sides/coordinates to this player's view.
+    let power: PowerView | undefined;
+    if (s?.pw) {
+      const v = viewFromSnap(s.pw);
+      const sw = <T extends [number, number]>(a: T): T => (this.you === 0 ? a : [a[1], a[0]] as T);
+      power = {
+        orb: v.orb ? { ...v.orb, x: this.flipX(v.orb.x), y: this.flipY(v.orb.y) } : null,
+        big: sw(v.big), freeze: sw(v.freeze), magnet: sw(v.magnet), split: sw(v.split),
+      };
+    }
+    this.pv = power ?? null;
+    const extra = s?.xp ? Array.from({ length: s.xp.length / 2 }, (_, i) => ({ x: this.flipX(s!.xp![i * 2]), y: this.flipY(s!.xp![i * 2 + 1]), s: speed })) : undefined;
     // Visual de-penetration against my locally-drawn mallet.
-    const dx = pv.x - this.me.x, dy = pv.y - this.me.y, d = Math.hypot(dx, dy), R = PUCK_R + MALLET_R;
+    const myR = power && power.big[0] > 0 ? MALLET_R * BIG_SCALE : MALLET_R;
+    const dx = pv.x - this.me.x, dy = pv.y - this.me.y, d = Math.hypot(dx, dy), R = PUCK_R + myR;
     if (d < R && d > 0.01) pv = { x: this.me.x + (dx / d) * R, y: this.me.y + (dy / d) * R };
     return {
       puck: pv,
@@ -433,6 +479,8 @@ export class OnlineMatch implements Controller {
       mallets: [{ ...this.me }, o],
       speed: this.phase === 'playing' ? speed : 0,
       spin: 0,
+      extra,
+      power,
     };
   }
 

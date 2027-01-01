@@ -69,11 +69,11 @@ function code() {
   return c;
 }
 
-function makeRoom(winScore: number, isPublic = false) {
+function makeRoom(winScore: number, isPublic = false, powerups = false) {
   const room = new Room(code(), winScore, lb, (r) => {
     rooms.delete(r.code);
     for (const [tok, seat] of seats) if (seat.room === r) seats.delete(tok);
-  }, isPublic);
+  }, isPublic, powerups);
   rooms.set(room.code, room);
   return room;
 }
@@ -150,7 +150,7 @@ wss.on('connection', (ws) => {
       case 'create': {
         leaveCurrent(ws);
         const ws_ = (WIN_SCORES as readonly number[]).includes(msg.winScore) ? msg.winScore : DEFAULT_WIN_SCORE;
-        const room = makeRoom(ws_);
+        const room = makeRoom(ws_, false, msg.powerups === true);
         c.slot.ws = ws; c.slot.info.connected = true;
         seat(ws, room, c.slot);
         break;

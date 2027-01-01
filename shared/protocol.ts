@@ -22,20 +22,23 @@ export type ClientMsg =
   | { t: 'hello'; v: number; playerId: string; name: string; avatar: string; resume?: string }
   | { t: 'quick' }
   | { t: 'cancelQuick' }
-  | { t: 'create'; winScore: number; variant?: 'split' }
+  | { t: 'create'; winScore: number; variant?: 'split'; powerups?: boolean }
   | { t: 'join'; code: string }
   | { t: 'leave' }
   | { t: 'input'; x: number; y: number }
   | { t: 'rematch' }
   | { t: 'ping'; ts: number };
 
-/** Compact physics event: [type, side, intensity, x, y]; type 0 wall 1 mallet 2 goal. */
+/**
+ * Compact event: [type, side, intensity, x, y]; type 0 wall 1 mallet 2 goal,
+ * 3 power-up picked (intensity = index in POWER_KINDS).
+ */
 export type NetEvent = [number, number, number, number, number];
 
 export type ServerMsg =
   | { t: 'welcome'; resume: string }
   | { t: 'queued'; size: number }
-  | { t: 'room'; code: string; you: Side; players: (PlayerInfo | null)[]; winScore: number; state: MatchState; variant?: 'split' }
+  | { t: 'room'; code: string; you: Side; players: (PlayerInfo | null)[]; winScore: number; state: MatchState; variant?: 'split' | 'nearby'; powerups?: boolean }
   | { t: 'joined'; side: Side; player: PlayerInfo }
   | { t: 'countdown'; n: number }
   | {
@@ -43,6 +46,8 @@ export type ServerMsg =
       p: [number, number, number, number]; // puck x y vx vy
       m: [number, number, number, number]; // mallet0 x y, mallet1 x y
       s: [number, number]; ev?: NetEvent[];
+      /** Power-ups (see shared/powerups.ts powerSnap) and extra pucks [x, y, …]. */
+      pw?: number[]; xp?: number[];
     }
   | { t: 'goal'; side: Side; score: [number, number] }
   | { t: 'paused'; who: Side; until: number }
