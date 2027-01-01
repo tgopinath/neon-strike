@@ -661,3 +661,36 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- power-ups ---------- */
+.power-bar { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: center; }
+.power-bar.bottom { bottom: calc(78px + var(--sb)); }
+.power-bar.top { top: calc(70px + var(--st)); }
+.power-bar.top.flipped { transform: translateX(-50%) rotate(180deg); }
+.power-chip { --c: var(--gold); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font: 700 12px/1.2 var(--body, inherit); color: #fff;
+  background: rgba(5,8,22,.8); box-shadow: inset 0 0 0 1.5px var(--c), 0 0 12px color-mix(in srgb, var(--c) 45%, transparent); white-space: nowrap; }
+.pw-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+.float-style.power strong { font-size: 18px; }
+.float-style.power small { color: #fff; text-shadow: 0 0 8px var(--c); }
+.power-card .power-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.power-legend li { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; align-items: center; min-width: 0; }
+.power-legend li small { grid-column: 2; font-size: 12px; line-height: 1.3; }
+.power-legend strong { font-size: 14px; }
+.pw-big { --c: #ffb020; } .pw-split { --c: #b46cff; } .pw-freeze { --c: #7fe7ff; } .pw-magnet { --c: #ff5c7a; }
+@media (max-width: 380px) { .power-card .power-legend { grid-template-columns: 1fr; } }
+
+/* ---------- leaderboards ---------- */
+.chips.small .chip { padding: 6px 12px; font-size: 13px; }
+.lb-head { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.lb-avatar.ph { display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--text); font-weight: 700; }
+
+/* ---------- nearby ---------- */
+.mode-card.nearby { --c: var(--cyan, #00e5ff); }
+.nearby-how .steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.lang-select { width: 100%; }
+.mt-xs { margin-top: 6px; }
+
+/* ---------- RTL (Arabic) ---------- */
+/* The table and HUD keep their physical layout; only menus mirror. */
+[dir='rtl'] .game-screen { direction: ltr; }
+[dir='rtl'] .mode-card > .ico:last-child { margin-left: 0; margin-right: auto; transform: scaleX(-1); }

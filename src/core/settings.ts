@@ -1,7 +1,7 @@
 import { Store } from './storage';
 
 export type Quality = 'low' | 'medium' | 'high';
-export type Lang = 'en' | 'es' | 'hi' | 'ta';
+export type Lang = 'en' | 'ta' | 'hi' | 'te' | 'kn' | 'ml' | 'bn' | 'mr' | 'es' | 'pt' | 'fr' | 'id' | 'ar';
 export type Palette = 'neon' | 'safe' | 'tritan' | 'contrast';
 export type HapticLevel = 'light' | 'strong';
 

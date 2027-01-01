@@ -1,5 +1,5 @@
 import { h, btn, modal, toast } from '../dom';
-import { t, LANGS } from '../../core/i18n';
+import { t, LANGS, loadLang } from '../../core/i18n';
 import { settings, type Quality, type Palette, type HapticLevel } from '../../core/settings';
 import { PALETTES } from '../../core/palette';
 import { haptic, hapticSupport } from '../../core/haptics';
@@ -44,7 +44,16 @@ export function settingsScreen(nav: Nav) {
       h('div', { class: 'field' }, h('label', null, t('graphics')),
         segmented<Quality>([{ value: 'low', label: t('low') }, { value: 'medium', label: t('medium') }, { value: 'high', label: t('high') }], s.quality, (v) => set({ quality: v }))),
       h('div', { class: 'field' }, h('label', null, t('language')),
-        segmented(LANGS.map((l) => ({ value: l.id, label: l.label })), s.lang, (v) => { set({ lang: v }); nav.refresh(); }))),
+        h('select', {
+          class: 'input lang-select', 'aria-label': t('language'),
+          onchange: async (e: Event) => {
+            const v = (e.target as HTMLSelectElement).value as typeof s.lang;
+            await loadLang(v);
+            set({ lang: v });
+            nav.refresh();
+          },
+        }, ...LANGS.map((l) => h('option', { value: l.id, selected: l.id === s.lang }, l.label))),
+        s.lang !== 'en' ? h('small', { class: 'muted block mt-xs' }, `${t('machineTranslated')} · Machine translation`) : null)),
     h('h2', { class: 'section-h' }, t('accessibility')),
     h('div', { class: 'card stack' },
       h('div', { class: 'field' }, h('label', null, t('palette')),

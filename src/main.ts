@@ -5,6 +5,7 @@ import { profile } from './progression/profile';
 import { settings } from './core/settings';
 import { mountApp } from './ui/app';
 import { initBaniantree } from './progression/baniantree';
+import { loadLang, applyLangAttrs } from './core/i18n';
 
 const fill = document.getElementById('boot-fill')!;
 const msg = document.getElementById('boot-msg')!;
@@ -15,7 +16,7 @@ const boot = document.getElementById('boot')!;
 // Persist the generated player id on first launch.
 profile.set({});
 initBaniantree();
-document.documentElement.lang = settings.value.lang;
+applyLangAttrs(settings.value.lang);
 
 // Lock to portrait where the platform allows it (installed PWA / Android).
 (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('portrait').catch(() => {});
@@ -31,6 +32,7 @@ async function boot_() {
       preloadImages(tick),
       audio.preload(tick),
       document.fonts.load('900 32px Orbitron').then(tick, tick),
+      loadLang(),
     ]);
   } catch (err) {
     console.error(err);

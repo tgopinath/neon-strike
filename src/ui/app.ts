@@ -1,7 +1,7 @@
 // App shell: hash router (Android back button = history back), top app bar,
 // bottom tab bar, screen transitions, and handing off to the game screen.
 import { h, icon, btn, modal, toast, type IconName } from './dom';
-import { t, type Key } from '../core/i18n';
+import { t, applyLangAttrs, type Key } from '../core/i18n';
 import { profile, levelInfo, dailyStatus, claimDaily, DAILY } from '../progression/profile';
 import { avatarUrl } from '../progression/cosmetics';
 import { audio } from '../audio/audio';
@@ -217,7 +217,7 @@ export function mountApp(root: HTMLElement) {
 
   window.addEventListener('popstate', () => render());
   profile.subscribe(() => { if (!gameCleanup) renderTop(); });
-  settings.subscribe(() => { document.documentElement.lang = settings.value.lang; applyPaletteCss(); });
+  settings.subscribe(() => { applyLangAttrs(); applyPaletteCss(); });
   applyPaletteCss();
 
   // App was reloaded mid online match: go back to the lobby, which reconnects
