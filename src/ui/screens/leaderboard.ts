@@ -1,5 +1,6 @@
 import { h, btn, icon } from '../dom';
 import { t, type Key } from '../../core/i18n';
+import { tr } from '../../core/text';
 import { audio } from '../../audio/audio';
 import { fetchLeaderboard, onlineId } from '../../net/client';
 import { profile } from '../../progression/profile';
@@ -99,7 +100,7 @@ function onlineRanks() {
       list.replaceChildren(...rows.map((r, i) => h('div', { class: `lb-row ${r.id === myId ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}` },
         h('span', { class: 'lb-rank' }, String(i + 1)),
         h('img', { class: 'lb-avatar', src: avatarUrl(r.avatar), alt: '' }),
-        h('span', { class: 'lb-name' }, h('strong', null, r.name), h('small', null, `${r.wins}W · ${r.losses}L · ${Math.round(r.winRate * 100)}%`)),
+        h('span', { class: 'lb-name' }, h('strong', null, r.name), h('small', null, `${tr('{0}W · {1}L', r.wins, r.losses)} · ${Math.round(r.winRate * 100)}%`)),
         h('span', { class: 'lb-rating' }, tab === 'byWinRate' ? `${Math.round(r.winRate * 100)}%` : tab === 'weekly' || tab === 'monthly' ? `${r.wins}W` : String(r.rating)))));
     } catch {
       list.replaceChildren(h('div', { class: 'card center-col state-error' }, icon('wifiOff', 36),

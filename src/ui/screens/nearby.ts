@@ -10,6 +10,7 @@ import { WIN_SCORES } from '../../../shared/constants';
 import type { ServerMsg, PlayerInfo } from '../../../shared/protocol';
 import type { Side } from '../../../shared/types';
 import type { Nav } from '../app';
+import { tr } from '../../core/text';
 import { qrSvg, appLink } from '../qr';
 import type { P2pNet, NearbyPhase } from '../../net/p2p';
 
@@ -56,7 +57,7 @@ export function nearbyScreen(nav: Nav, params: URLSearchParams) {
   }
 
   function onMsg(m: ServerMsg) {
-    if (m.t === 'error') { toast(m.msg, 'bad'); view = 'join'; render(); }
+    if (m.t === 'error') { toast(tr(m.msg), 'bad'); view = 'join'; render(); }
     else if (m.t === 'room' && m.players[0] && m.players[1] && !launched) launch(m.you, m.players, m.winScore);
   }
 

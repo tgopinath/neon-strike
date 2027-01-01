@@ -1,4 +1,5 @@
 import { settings, type Lang } from './settings';
+import { loadText, textLang } from './text';
 
 const en = {
   play: 'Play', multiplayer: 'Multiplayer', tournament: 'Tournament', practice: 'Practice',
@@ -86,21 +87,25 @@ export const RTL_LANGS: Lang[] = ['ar'];
 export const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.id === v);
 
 /** Sets <html lang/dir> for the current language. */
-export function applyLangAttrs(lang: Lang = current()) {
+export function applyLangAttrs(lang: Lang = currentLang()) {
   document.documentElement.lang = lang;
   document.documentElement.dir = RTL_LANGS.includes(lang) ? 'rtl' : 'ltr';
 }
 
-const current = (): Lang => (isLang(settings.value.lang) ? settings.value.lang : 'en');
+export const currentLang = (): Lang => (isLang(settings.value.lang) ? settings.value.lang : 'en');
+textLang.get = currentLang;
 
 /** Load a language's strings (no-op if already loaded). Falls back to English on failure. */
-export async function loadLang(lang: Lang = current()) {
+export async function loadLang(lang: Lang = currentLang()) {
   if (lang !== 'en' && !dicts[lang]) {
-    try { dicts[lang] = (await LOADERS[lang]()).default; } catch { /* offline: English */ }
+    try {
+      const [d] = await Promise.all([LOADERS[lang](), loadText(lang)]);
+      dicts[lang] = d.default;
+    } catch { /* offline: English */ }
   }
   applyLangAttrs(lang);
 }
 
 export function t(key: Key): string {
-  return dicts[current()]?.[key] ?? en[key];
+  return dicts[currentLang()]?.[key] ?? en[key];
 }

@@ -13,6 +13,7 @@ import { palette } from '../core/palette';
 import { h, icon, btn } from './dom';
 import { profile } from '../progression/profile';
 import { theme as getTheme, item } from '../progression/cosmetics';
+import { tr } from '../core/text';
 
 export interface ShotOpts {
   frames?: [number, number][]; // replay
@@ -31,17 +32,17 @@ export function openShot(root: HTMLElement, pz: Puzzle, opts: ShotOpts): () => v
     trail: eq.trail === 'none' ? 'neon' : eq.trail, goalFx: eq.goal, p1: pal.p1, p2: pal.p2,
   };
 
-  const canvas = h('canvas', { class: 'game-canvas', 'aria-label': 'Daily Shot table' });
+  const canvas = h('canvas', { class: 'game-canvas', 'aria-label': tr('Daily Shot table') });
   const clockBar = h('i');
-  const hint = h('div', { class: 'shot-hint' }, replay ? '' : 'Drag your mallet to take the shot');
+  const hint = h('div', { class: 'shot-hint' }, replay ? '' : tr('Drag your mallet to take the shot'));
   const msg = h('div', { class: 'shot-msg', 'aria-live': 'assertive' });
   const top = h('div', { class: 'shot-top' },
     h('div', { class: 'shot-obj' },
-      h('small', null, `DAILY SHOT #${pz.d}${opts.label ? ` · ${opts.label}` : ''}`),
+      h('small', null, tr('DAILY SHOT #{0}{1}', pz.d, opts.label ? ` · ${opts.label}` : '')),
       h('strong', null, objectiveText(pz))),
-    h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => { close(); opts.onDone(null, []); } }, icon('close')));
+    h('button', { class: 'icon-btn', 'aria-label': tr('Close'), onclick: () => { close(); opts.onDone(null, []); } }, icon('close')));
   const bottom = h('div', { class: 'shot-bottom' },
-    h('div', { class: 'shot-clock', role: 'progressbar', 'aria-label': 'Shot clock' }, clockBar), hint);
+    h('div', { class: 'shot-clock', role: 'progressbar', 'aria-label': tr('Shot clock') }, clockBar), hint);
   const screen = h('div', { class: 'screen game-screen shot-screen' }, h('div', { class: 'game-bg' }), canvas, top, bottom, msg);
   root.append(screen);
 
@@ -76,7 +77,7 @@ export function openShot(root: HTMLElement, pz: Puzzle, opts: ShotOpts): () => v
         const pt = renderer.toScreen(e.x, e.y);
         const n = sim.banks;
         if (n > 0 && pz.kind === 'banks') {
-          const el = h('div', { class: 'float-beat', style: `left:${pt.x}px;top:${pt.y}px` }, `BANK ${n}`);
+          const el = h('div', { class: 'float-beat', style: `left:${pt.x}px;top:${pt.y}px` }, tr('BANK {0}', n));
           screen.append(el); setTimeout(() => el.remove(), 800);
         }
       }
@@ -137,7 +138,7 @@ export function openShot(root: HTMLElement, pz: Puzzle, opts: ShotOpts): () => v
 
   function onResult(r: ShotResult) {
     msg.className = `shot-msg show ${r.ok ? 'ok' : 'bad'}`;
-    msg.replaceChildren(h('strong', null, r.ok ? 'SOLVED' : 'MISSED'), h('small', null, r.reason));
+    msg.replaceChildren(h('strong', null, r.ok ? tr('SOLVED') : tr('MISSED')), h('small', null, tr(r.reason)));
     if (r.ok) { audio.play('victory'); haptic('win'); renderer.fx.fireworks(th.primary, th.secondary); }
     else { audio.play('defeat'); haptic('concede'); }
   }
@@ -149,12 +150,12 @@ export function openShot(root: HTMLElement, pz: Puzzle, opts: ShotOpts): () => v
     const res = sim.result;
     if (replay) {
       bottom.replaceChildren(h('div', { class: 'row gap center-row' },
-        btn('Watch again', () => {
+        btn(tr('Watch again'), () => {
           sim = new ShotSim(pz, opts.frames); acc = 0; endT = 0; finished = false;
           msg.className = 'shot-msg'; renderer.fx.clear(); renderer.resetTrail();
           bottom.replaceChildren(h('div', { class: 'shot-clock' }, clockBar), hint);
         }, { cls: 'small', icon: 'reset' }),
-        btn('Done', () => { close(); opts.onDone(res, frames); }, { cls: 'primary small' })));
+        btn(tr('Done'), () => { close(); opts.onDone(res, frames); }, { cls: 'primary small' })));
       return;
     }
     close();

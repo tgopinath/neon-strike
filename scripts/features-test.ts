@@ -1,5 +1,6 @@
 // Tests for power-ups, the nearby helpers and the translations.
 // Run: npx tsx scripts/features-test.ts
+import { textKeys } from './text-keys';
 import { readFileSync, readdirSync } from 'fs';
 import { createWorld, step, resetPuck } from '../shared/physics';
 import { PHYS_DT, TABLE_W, CENTER_Y, MALLET_R } from '../shared/constants';
@@ -155,6 +156,20 @@ function pickup(kind: 'big' | 'split' | 'freeze' | 'magnet', toucher: 0 | 1 | -1
     const missing = keys.filter((k) => !d[k]);
     const marked = /machine-written/.test(s);
     check(`${f}: all ${keys.length} keys translated, marked machine-written`, !missing.length && marked, missing.slice(0, 5).join(','));
+  }
+}
+
+// 8b. Text written in the code (tr('…') and the tables) is in every language, with its {0} values.
+{
+  const keys = textKeys();
+  const dir = 'src/core/text';
+  const holes = (s: string) => (s.match(/\{\d\}/g) ?? []).sort().join();
+  const files = readdirSync(dir).filter((f) => f.endsWith('.ts'));
+  check('code texts: 17 languages present', files.length === 17, files.join(','));
+  for (const f of files) {
+    const d = (await import(`../${dir}/${f}`)).default as Record<string, string>;
+    const missing = keys.filter((k) => !d[k] || holes(d[k]) !== holes(k));
+    check(`${f}: all ${keys.length} code texts translated`, !missing.length, missing.slice(0, 5).join(' | '));
   }
 }
 

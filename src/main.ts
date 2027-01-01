@@ -6,6 +6,7 @@ import { settings } from './core/settings';
 import { mountApp } from './ui/app';
 import { initBaniantree } from './progression/baniantree';
 import { loadLang, applyLangAttrs } from './core/i18n';
+import { tr } from './core/text';
 
 const fill = document.getElementById('boot-fill')!;
 const msg = document.getElementById('boot-msg')!;
@@ -23,7 +24,7 @@ applyLangAttrs(settings.value.lang);
 
 async function boot_() {
   retryBtn.hidden = true;
-  msg.textContent = 'Charging the table…';
+  msg.textContent = tr('Charging the table…');
   const total = allImagePaths().length + audioFileCount() + 1;
   let done = 0;
   const tick = () => { done++; fill.style.width = `${Math.round((done / total) * 100)}%`; };
@@ -36,12 +37,13 @@ async function boot_() {
     ]);
   } catch (err) {
     console.error(err);
-    msg.textContent = 'Some game files failed to load. Check your connection.';
+    msg.textContent = tr('Some game files failed to load. Check your connection.');
     retryBtn.hidden = false;
     return;
   }
   fill.style.width = '100%';
-  msg.textContent = 'Ready';
+  msg.textContent = tr('Ready');
+  startBtn.textContent = tr('TAP TO START');
   startBtn.hidden = false;
   startBtn.focus();
 }

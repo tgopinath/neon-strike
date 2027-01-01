@@ -24,6 +24,7 @@ import { mutator } from '../game/mutators';
 import { POWER_COLORS } from '../game/renderer';
 import { POWER_KINDS, type PowerKind, type PowerView } from '../../shared/powerups';
 import { submit as submitBoard } from '../net/boards';
+import { tr } from '../core/text';
 
 export interface PartyLink {
   /** Sides of the extra mallets (index 2.. in the world). */
@@ -102,7 +103,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   const twoHumans = local2p || !!party;
 
   // ---------------------------------------------------------------- DOM
-  const canvas = h('canvas', { class: 'game-canvas', 'aria-label': 'Air hockey table' });
+  const canvas = h('canvas', { class: 'game-canvas', 'aria-label': tr('Air hockey table') });
   const scoreTop = h('div', { class: 'hud-score pink' }, '0');
   const scoreBot = h('div', { class: 'hud-score blue' }, '0');
   const clockEl = h('div', { class: 'hud-clock' });
@@ -125,7 +126,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   const hudBot = h('div', { class: `hud hud-bottom ${settings.value.handed === 'left' ? 'lefty' : ''}` },
     party ? h('div', { class: 'hud-team blue' }, icon('users', 20)) : h('img', { class: 'hud-avatar blue', src: avatarUrl(p.avatar), alt: '' }),
     h('div', { class: 'hud-name' }, h('strong', null, botName),
-      h('small', null, split ? `vs ${setup.opponent.name}` : party ? 'Blue team' : `${t('level')} ${levelInfo(p.xp).level}`)),
+      h('small', null, split ? tr('vs {0}', setup.opponent.name) : party ? tr('Blue team') : `${t('level')} ${levelInfo(p.xp).level}`)),
     h('div', { class: 'hud-center' }, clockEl, statusEl, comboBot),
     split ? h('div', { class: 'hud-score pink small' }, scoreTop) : null,
     scoreBot,
@@ -159,9 +160,9 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     practiceBar = h('div', { class: 'practice-bar no-steer' },
       h('button', { class: 'chip-btn', onclick: () => { audio.play('click'); ctrl.resetPuck?.(); renderer.resetTrail(); } }, icon('reset', 16), t('resetPuck')),
       h('div', { class: 'pb-speed' },
-        h('button', { class: 'chip-btn sq', 'aria-label': 'Slower', onclick: () => setSpeed(-0.1) }, '−'),
+        h('button', { class: 'chip-btn sq', 'aria-label': tr('Slower'), onclick: () => setSpeed(-0.1) }, '−'),
         h('span', { class: 'pb-label' }, t('puckSpeed')), speedLabel,
-        h('button', { class: 'chip-btn sq', 'aria-label': 'Faster', onclick: () => setSpeed(0.1) }, '+')),
+        h('button', { class: 'chip-btn sq', 'aria-label': tr('Faster'), onclick: () => setSpeed(0.1) }, '+')),
       oppBtn);
   }
 
@@ -169,7 +170,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   const mutBar = setup.mutators?.length
     ? h('div', { class: 'mut-bar' }, ...setup.mutators.map((id) => {
       const m = mutator(id);
-      return m ? h('span', { class: 'mut-chip', style: `--c:${m.color}` }, icon(m.icon, 14), m.name) : null;
+      return m ? h('span', { class: 'mut-chip', style: `--c:${m.color}` }, icon(m.icon, 14), tr(m.name)) : null;
     }))
     : null;
   const beatMult = h('div', { class: 'beat-mult hidden' });
@@ -179,9 +180,9 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   // space below carries a big scoreboard.
   const splitScore = h('div', { class: 'split-score' }, '0 – 0');
   const splitInfo = split ? h('div', { class: 'split-info' },
-    h('small', null, `${p.name}  vs  ${setup.opponent.name}`),
+    h('small', null, tr('{0} vs {1}', p.name, setup.opponent.name)),
     splitScore,
-    h('p', null, 'Keep both phones flat, top edges touching. The puck slides in from the other phone.')) : null;
+    h('p', null, tr('Keep both phones flat, top edges touching. The puck slides in from the other phone.'))) : null;
   const screen = h('div', { class: `screen game-screen ${local2p ? 'local2p' : ''} ${split ? 'split' : ''} ${party ? 'party' : ''}` },
     h('div', { class: 'game-bg' }), canvas, hudTop, hudBot, practiceBar, mutBar, splitInfo, powerTop, powerBot, overlay);
   root.append(screen);
@@ -249,6 +250,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
       countEl.className = 'countdown';
       void countEl.offsetWidth;
       countEl.textContent = n > 0 ? String(n) : t('go');
+      fitWidth(countEl);
       countEl.classList.add('show', n > 0 ? 'num' : 'go');
       audio.play(n > 0 ? 'countdown' : 'go');
       if (n === 0) setTimeout(() => countEl.classList.remove('show'), 650);
@@ -353,7 +355,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     const pt = renderer.toScreen(e.x, Math.max(120, Math.min(TABLE_H - 120, e.y)));
     const col = e.side === 0 ? BLUE : PINK;
     const el = h('div', { class: `float-style ${flipped ? 'flipped' : ''}`, style: `left:${pt.x}px;top:${pt.y}px;--c:${col}` },
-      h('strong', null, e.label),
+      h('strong', null, tr(e.label)),
       h('small', null, `+${e.points}${e.combo > 1 ? `  ×${e.combo}` : ''}`));
     floatLayer.append(el);
     setTimeout(() => el.remove(), 1500);
@@ -362,9 +364,9 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   }
   function renderCombo() {
     const c = style.combo;
-    comboBot.textContent = c[0] > 1 ? `COMBO ×${c[0]}` : '';
+    comboBot.textContent = c[0] > 1 ? tr('COMBO ×{0}', c[0]) : '';
     comboBot.classList.toggle('on', c[0] > 1);
-    comboTop.textContent = twoHumans && c[1] > 1 ? `COMBO ×${c[1]}` : '';
+    comboTop.textContent = twoHumans && c[1] > 1 ? tr('COMBO ×{0}', c[1]) : '';
     comboTop.classList.toggle('on', twoHumans && c[1] > 1);
   }
 
@@ -379,20 +381,20 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
       if (side === 0 || twoHumans) {
         haptic('beat');
         const pt = renderer.toScreen(e.x, e.y);
-        const el = h('div', { class: 'float-beat', style: `left:${pt.x}px;top:${pt.y - 40}px` }, `ON BEAT ×${mult[side]}`);
+        const el = h('div', { class: 'float-beat', style: `left:${pt.x}px;top:${pt.y - 40}px` }, tr('ON BEAT ×{0}', mult[side]));
         floatLayer.append(el);
         setTimeout(() => el.remove(), 900);
         if (mult[side] === 4 && side === 0) earned.push(...[awardAchievement('beat_x4')].filter(Boolean) as Achievement[]);
       }
     } else if (side === 0 || twoHumans) {
-      if (mult[side] > 1) toastSmall('Off beat');
+      if (mult[side] > 1) toastSmall(tr('Off beat'));
       mult[side] = 1;
     }
     renderMult();
   }
   function renderMult() {
     beatMult.classList.toggle('hidden', !beatMode);
-    beatMult.textContent = `GOAL VALUE ×${mult[0]}`;
+    beatMult.textContent = tr('GOAL VALUE ×{0}', mult[0]);
     beatMult.classList.toggle('hot', mult[0] > 1);
   }
   let toastT = 0;
@@ -418,6 +420,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     goalEl.style.setProperty('--c', col);
     goalEl.className = `goal-banner ${local2p && scorer === 1 ? 'flipped' : ''}`;
     goalEl.append(h('div', { class: 'goal-word', 'data-text': t('goal') }, t('goal')), h('div', { class: 'goal-who' }, who));
+    fitWidth(goalEl.querySelector<HTMLElement>('.goal-word')!);
     void goalEl.offsetWidth;
     goalEl.classList.add('show');
     setTimeout(() => goalEl.classList.remove('show'), 1400);
@@ -432,8 +435,8 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
 
   // ---------------------------------------------------------------- Strike Cam
   const camLabel = h('div', { class: 'cam-label no-steer hidden' },
-    h('span', { class: 'rec' }), 'STRIKE CAM',
-    h('button', { class: 'chip-btn', onclick: () => stopCam?.() }, 'Skip'));
+    h('span', { class: 'rec' }), tr('STRIKE CAM'),
+    h('button', { class: 'chip-btn', onclick: () => stopCam?.() }, tr('Skip')));
   overlay.append(camLabel);
 
   function runStrikeCam(done: () => void, opts: { record?: boolean } = {}) {
@@ -443,7 +446,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     const sc = ctrlRef?.score ?? [0, 0];
     // Text baked into the canvas only when recording a clip (the live view has a DOM label).
     renderer.caption = opts.record ? {
-      badge: 'STRIKE CAM',
+      badge: tr('STRIKE CAM'),
       top: `${botName}  ${sc[0]} – ${sc[1]}  ${topName}`,
       bottom: `NEON STRIKE · ${location.host}`,
     } : null;
@@ -461,15 +464,15 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   }
 
   async function saveClip() {
-    if (!lastClip) { toast('No goal to replay yet'); return; }
+    if (!lastClip) { toast(tr('No goal to replay yet')); return; }
     const panel = resultEl;
     panel?.classList.add('hidden');
-    toast('Recording your Strike Cam clip…');
+    toast(tr('Recording your Strike Cam clip…'));
     const out = await recordCanvas(canvas, (done) => runStrikeCam(done, { record: true }));
     panel?.classList.remove('hidden');
-    if (!out) { toast('This browser can’t record clips', 'bad'); return; }
-    const res = await shareOrDownload(out.blob, `neon-strike-goal.${out.ext}`, 'Neon Strike — Strike Cam');
-    if (res === 'downloaded') toast('Clip saved', 'good');
+    if (!out) { toast(tr('This browser can’t record clips'), 'bad'); return; }
+    const res = await shareOrDownload(out.blob, `neon-strike-goal.${out.ext}`, tr('Neon Strike — Strike Cam'));
+    if (res === 'downloaded') toast(tr('Clip saved'), 'good');
   }
 
   // ---------------------------------------------------------------- pause
@@ -487,7 +490,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     pauseEl = h('div', { class: 'panel-overlay no-steer' },
       h('div', { class: 'panel pause-panel' },
         h('h2', { class: 'panel-title' }, online ? t('online') : t('paused')),
-        online ? h('p', { class: 'muted center' }, 'Online matches keep running while this menu is open.') : null,
+        online ? h('p', { class: 'muted center' }, tr('Online matches keep running while this menu is open.')) : null,
         h('div', { class: 'toggle-row' }, sfxBtn, musBtn),
         h('div', { class: 'stack' },
           btn(t('resume'), closePause, { cls: 'primary', icon: 'play' }),
@@ -525,10 +528,10 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   }) : () => {};
   const offLeft = online ? net.on((m) => {
     if (m.t === 'left' && ended) {
-      toast('Opponent left the room');
+      toast(tr('Opponent left the room'));
       resultEl?.querySelector<HTMLButtonElement>('.rematch-btn')?.setAttribute('disabled', '');
     }
-    if (m.t === 'rematch' && ended && m.side !== setup.online!.you) toast('Opponent wants a rematch!', 'good');
+    if (m.t === 'rematch' && ended && m.side !== setup.online!.you) toast(tr('Opponent wants a rematch!'), 'good');
   }) : () => {};
 
   // ---------------------------------------------------------------- results
@@ -585,7 +588,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     const body = h('div', { class: `panel result-panel ${won === false && !twoHumans ? 'lose' : 'win'}` },
       party ? null : h('div', { class: 'result-avatar-wrap' }, h('img', { class: 'result-avatar', src: avatarUrl(winAvatar), alt: '' })),
       h('h2', { class: 'result-title', 'data-text': title }, title),
-      extra?.reason === 'forfeit' ? h('p', { class: 'muted center' }, 'Opponent forfeited') : null,
+      extra?.reason === 'forfeit' ? h('p', { class: 'muted center' }, tr('Opponent forfeited')) : null,
       h('div', { class: 'result-score' },
         h('span', { class: 'blue' }, String(score[0])), h('i', null, '–'), h('span', { class: 'pink' }, String(score[1]))),
       h('div', { class: 'result-meta' }, `${t('duration')} ${fmtTime(duration)}`,
@@ -594,42 +597,42 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     // Style summary
     const sides: Side[] = twoHumans ? [0, 1] : [0];
     body.append(h('div', { class: 'style-sum' }, ...sides.map((s) => h('div', { class: `style-line ${s ? 'pink' : 'blue'}` },
-      h('span', { class: 'style-pts' }, icon('star', 16), `${style.points[s].toLocaleString()} style`),
-      style.best[s] > 1 ? h('span', { class: 'muted' }, `best combo ×${style.best[s]}`) : null,
+      h('span', { class: 'style-pts' }, icon('star', 16), tr('{0} style', style.points[s].toLocaleString())),
+      style.best[s] > 1 ? h('span', { class: 'muted' }, tr('best combo ×{0}', style.best[s])) : null,
       h('span', { class: 'style-tags' }, ...Object.entries(style.counts[s]).map(([k, v]) => h('i', null, `${k}${v > 1 ? ` ×${v}` : ''}`)))))));
 
     if (rewards && (rewards.xp || rewards.coins)) {
       const lv = levelInfo(profile.value.xp);
       const bar = h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.round(levelInfo(rewards.xpBefore).pct * 100)}%` }));
       body.append(h('div', { class: 'rewards' },
-        h('div', { class: 'reward-chip' }, icon('star', 18), `+${rewards.xp} XP`),
+        h('div', { class: 'reward-chip' }, icon('star', 18), tr('+{0} XP', rewards.xp)),
         rewards.coins ? h('div', { class: 'reward-chip coin' }, icon('coin', 18), `+${rewards.coins}`) : null,
       ), h('div', { class: 'xp-row' }, h('span', null, `${t('level')} ${lv.level}`), bar));
       requestAnimationFrame(() => setTimeout(() => {
         (bar.firstChild as HTMLElement).style.width = `${Math.round(lv.pct * 100)}%`;
       }, 300));
       if (rewards.levelAfter > rewards.levelBefore) {
-        body.append(h('div', { class: 'levelup' }, `LEVEL UP → ${rewards.levelAfter}`));
+        body.append(h('div', { class: 'levelup' }, tr('LEVEL UP → {0}', rewards.levelAfter)));
         setTimeout(() => audio.play('reward'), 700);
       }
     }
     rewards?.unlocked.forEach((a, i) => {
-      body.append(h('div', { class: 'ach-unlock', style: `animation-delay:${0.5 + i * 0.2}s` }, icon('trophy', 18), `${a.name} · +${a.coins}`));
+      body.append(h('div', { class: 'ach-unlock', style: `animation-delay:${0.5 + i * 0.2}s` }, icon('trophy', 18), `${tr(a.name)} · +${a.coins}`));
     });
     if (sample && setup.rivalId !== 'shadow') {
-      body.append(h('p', { class: 'muted small center' }, icon('ghost', 14), ' Your Shadow learned from this match.'));
+      body.append(h('p', { class: 'muted small center' }, icon('ghost', 14), ' ' + tr('Your Shadow learned from this match.')));
     }
     // Extras: stats, replay, clip
     body.append(h('div', { class: 'result-tools' },
-      btn('Stats', () => openStats(stats.stats, twoHumans), { cls: 'small', icon: 'chart' }),
-      lastClip ? btn('Replay', () => { resultEl?.classList.add('hidden'); runStrikeCam(() => resultEl?.classList.remove('hidden')); }, { cls: 'small', icon: 'film' }) : null,
-      lastClip ? btn('Save clip', saveClip, { cls: 'small', icon: 'download' }) : null));
+      btn(tr('Stats'), () => openStats(stats.stats, twoHumans), { cls: 'small', icon: 'chart' }),
+      lastClip ? btn(tr('Replay'), () => { resultEl?.classList.add('hidden'); runStrikeCam(() => resultEl?.classList.remove('hidden')); }, { cls: 'small', icon: 'film' }) : null,
+      lastClip ? btn(tr('Save clip'), saveClip, { cls: 'small', icon: 'download' }) : null));
 
     const actions = h('div', { class: 'stack' });
     if (setup.resultActions) setup.resultActions(won, actions);
     else if (online) {
       actions.append(
-        btn(t('rematch'), () => { net.send({ t: 'rematch' }); toast('Rematch requested'); }, { cls: 'primary rematch-btn', icon: 'reset' }),
+        btn(t('rematch'), () => { net.send({ t: 'rematch' }); toast(tr('Rematch requested')); }, { cls: 'primary rematch-btn', icon: 'reset' }),
         btn(t('mainMenu'), exit, { cls: 'ghost' }));
     } else {
       actions.append(
@@ -703,7 +706,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     const sc = ctrl.score;
     if (scoreBot.textContent !== String(sc[0]) || scoreTop.textContent !== String(sc[1])) setScore(sc);
     const c = ctrl.clock();
-    const txt = c === null ? (online ? (split ? 'PHONE + PHONE' : setup.nearby ? `${t('nearby').toUpperCase()}${net.rtt ? ` · ${net.rtt} ms` : ''}` : 'LIVE') : practice ? '∞' : `${t('winScore')} ${setup.winScore}`) : fmtTime(c);
+    const txt = c === null ? (online ? (split ? tr('PHONE + PHONE') : setup.nearby ? `${t('nearby').toUpperCase()}${net.rtt ? ` · ${net.rtt} ms` : ''}` : tr('LIVE')) : practice ? '∞' : `${t('winScore')} ${setup.winScore}`) : fmtTime(c);
     if (txt !== lastClock) {
       clockEl.textContent = txt;
       clockEl.classList.toggle('urgent', c !== null && c <= 10);
@@ -758,7 +761,15 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
   return cleanup;
 }
 
-export const difficultyName = (i: number) => DIFFICULTIES[i]?.name ?? '';
+/** Shrinks one big word so longer translations stay on the screen. */
+function fitWidth(el: HTMLElement) {
+  el.style.fontSize = '';
+  el.style.whiteSpace = 'nowrap';
+  const max = innerWidth * 0.86, w = el.offsetWidth;
+  if (w > max) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * max) / w}px`;
+}
+
+export const difficultyName = (i: number) => tr(DIFFICULTIES[i]?.name ?? '');
 
 // ---------------------------------------------------------------- stats modal
 export function openStats(st: MatchStats, both: boolean) {
@@ -767,13 +778,13 @@ export function openStats(st: MatchStats, both: boolean) {
   const tiles = (side: Side) => {
     const s = summary(st, side);
     return h('div', { class: 'stat-tiles' },
-      tile('Shots', s.shots), tile('Saves', s.saves), tile('Save %', s.savePct),
-      tile('Top speed', `${s.top} km/h`), tile('Avg shot', `${s.avg} km/h`), tile('Goals', s.goals));
+      tile(tr('Shots'), s.shots), tile(tr('Saves'), s.saves), tile(tr('Save %'), s.savePct),
+      tile(tr('Top speed'), `${s.top} km/h`), tile(tr('Avg shot'), `${s.avg} km/h`), tile(tr('Goals'), s.goals));
   };
   const tile = (label: string, v: string | number) => h('div', { class: 'stat-tile' }, h('strong', null, String(v)), h('small', null, label));
 
   // Heatmap of where you hit the puck from (your half).
-  const heat = h('canvas', { class: 'heatmap', width: 300, height: 240, 'aria-label': 'Where you hit the puck from' }) as HTMLCanvasElement;
+  const heat = h('canvas', { class: 'heatmap', width: 300, height: 240, 'aria-label': tr('Where you hit the puck from') }) as HTMLCanvasElement;
   const g = heat.getContext('2d')!;
   const max = Math.max(1, ...st.heat);
   const cw = heat.width / HEAT_COLS, ch = heat.height / HEAT_ROWS;
@@ -801,19 +812,19 @@ export function openStats(st: MatchStats, both: boolean) {
     if (pts.length < 2) return '';
     return pts.map((p, i) => `${i ? 'L' : 'M'}${((p.t / dur) * W).toFixed(1)},${(H - (kmh(p.v) / 85) * H).toFixed(1)}`).join(' ');
   };
-  const svg = `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Shot speed over the match">
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="${tr('Shot speed over the match')}">
     <line x1="0" y1="${H - (70 / 85) * H}" x2="${W}" y2="${H - (70 / 85) * H}" stroke="rgba(255,200,61,.35)" stroke-dasharray="4 4"/>
     ${sides.map((s) => `<path d="${line(s)}" fill="none" stroke="${s ? pal.p2 : pal.p1}" stroke-width="2.2" stroke-linejoin="round"/>`).join('')}
   </svg>`;
   modal(h('div', { class: 'stats-modal' },
-    h('h2', { class: 'panel-title' }, 'Match stats'),
-    ...sides.map((s) => h('div', { class: 'stack' }, both ? h('h3', { class: `stat-head ${s ? 'pink' : 'blue'}` }, s ? 'Top player' : 'Bottom player') : null, tiles(s))),
-    h('h3', { class: 'stat-head' }, 'Shot speed (km/h)'),
+    h('h2', { class: 'panel-title' }, tr('Match stats')),
+    ...sides.map((s) => h('div', { class: 'stack' }, both ? h('h3', { class: `stat-head ${s ? 'pink' : 'blue'}` }, s ? tr('Top player') : tr('Bottom player')) : null, tiles(s))),
+    h('h3', { class: 'stat-head' }, tr('Shot speed (km/h)')),
     h('div', { class: 'spark-wrap', html: svg }),
-    h('p', { class: 'muted small' }, 'Dashed line: 70 km/h rocket threshold.'),
-    h('h3', { class: 'stat-head' }, 'Where you hit from'),
+    h('p', { class: 'muted small' }, tr('Dashed line: 70 km/h rocket threshold.')),
+    h('h3', { class: 'stat-head' }, tr('Where you hit from')),
     heat,
-    h('p', { class: 'muted small' }, 'Your half of the table, centre line at the top. Brighter = more hits.')));
+    h('p', { class: 'muted small' }, tr('Your half of the table, centre line at the top. Brighter = more hits.'))));
 }
 
 function heatColor(v: number) {

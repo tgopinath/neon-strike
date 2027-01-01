@@ -24,6 +24,7 @@ import type { ClientMsg, ServerMsg, PlayerInfo, LeaderboardRow } from '../../sha
 import type { Side } from '../../shared/types';
 import { profile } from '../progression/profile';
 import type { NetStatus } from './client';
+import { tr } from '../core/text';
 
 const ROOT = 'neonStrike';
 const GRACE_MS = 20000;
@@ -185,7 +186,7 @@ export class FbNet {
       if (res.committed) break;
       code = '';
     }
-    if (!code) { this.emit({ t: 'error', code: 'bad-request', msg: 'Could not create a room. Try again.' }); return ''; }
+    if (!code) { this.emit({ t: 'error', code: 'bad-request', msg: tr('Could not create a room. Try again.') }); return ''; }
     this.becomeHost(code, winScore);
     return code;
   }
@@ -254,7 +255,7 @@ export class FbNet {
       const write = (id: string, rating: number, won: boolean) => {
         const i = info(id);
         runTransaction(ref(db!, `${ROOT}/players/${id}`), (cur: Record<string, number | string> | null) => ({
-          name: i?.name ?? cur?.name ?? 'Player', avatar: i?.avatar ?? cur?.avatar ?? 'a1', rating,
+          name: i?.name ?? cur?.name ?? tr('Player'), avatar: i?.avatar ?? cur?.avatar ?? 'a1', rating,
           wins: Number(cur?.wins ?? 0) + (won ? 1 : 0), losses: Number(cur?.losses ?? 0) + (won ? 0 : 1),
         })).catch(() => {});
       };
@@ -271,21 +272,21 @@ export class FbNet {
     const roomSnap = await get(ref(db, `${ROOT}/rooms/${code}`));
     if (!roomSnap.exists()) {
       this.clearSaved();
-      if (!isRejoin) this.emit({ t: 'error', code: 'room-not-found', msg: 'No room with that code.' });
+      if (!isRejoin) this.emit({ t: 'error', code: 'room-not-found', msg: tr('No room with that code.') });
       return;
     }
     if (roomSnap.child('nearby').val() === true) {
-      this.emit({ t: 'error', code: 'bad-request', msg: 'That’s a Nearby code. Open Multiplayer → Nearby to join it.' });
+      this.emit({ t: 'error', code: 'bad-request', msg: tr('That’s a Nearby code. Open Multiplayer → Nearby to join it.') });
       return;
     }
     this.variant = roomSnap.child('variant').val() === 'split' ? 'split' : '';
     if (roomSnap.child('host/uid').val() === this.uid || roomSnap.child('host/id').val() === this.uid) {
-      this.emit({ t: 'error', code: 'bad-request', msg: 'That’s your own room code.' });
+      this.emit({ t: 'error', code: 'bad-request', msg: tr('That’s your own room code.') });
       return;
     }
     const res = await runTransaction(ref(db, `${ROOT}/rooms/${code}/guest`), (cur: PlayerInfo | null) =>
       !cur ? { ...this.me!, uid: this.uid, connected: true } : cur.id === this.uid ? { ...cur, connected: true } : undefined);
-    if (!res.committed) { this.emit({ t: 'error', code: 'room-full', msg: 'That room is already full.' }); return; }
+    if (!res.committed) { this.emit({ t: 'error', code: 'room-full', msg: tr('That room is already full.') }); return; }
     this.role = 'guest';
     this.code = code;
     this.roomRef = ref(db, `${ROOT}/rooms/${code}`);

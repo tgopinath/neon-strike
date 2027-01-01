@@ -24,6 +24,7 @@ import type { ClientMsg, ServerMsg, PlayerInfo } from '../../shared/protocol';
 import { profile } from '../progression/profile';
 import { fbReady } from './fbnet';
 import type { Net, NetStatus } from './client';
+import { tr } from '../core/text';
 
 const ROOT = 'neonStrike/rooms';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -155,11 +156,11 @@ export class P2pNet implements Net {
     code = code.toUpperCase().trim();
     const snap = await get(ref(db, `${ROOT}/${code}`));
     const v = snap.val() as { nearby?: boolean; host?: { uid?: string } } | null;
-    if (!v || !v.nearby) { this.emit({ t: 'error', code: 'room-not-found', msg: 'No nearby game with that code.' }); return false; }
-    if (v.host?.uid === this.uid) { this.emit({ t: 'error', code: 'bad-request', msg: 'That’s your own code.' }); return false; }
+    if (!v || !v.nearby) { this.emit({ t: 'error', code: 'room-not-found', msg: tr('No nearby game with that code.') }); return false; }
+    if (v.host?.uid === this.uid) { this.emit({ t: 'error', code: 'bad-request', msg: tr('That’s your own code.') }); return false; }
     const res = await runTransaction(ref(db, `${ROOT}/${code}/guest`), (cur: PlayerInfo | null) =>
       (!cur ? { ...this.me!, uid: this.uid, connected: true } : undefined));
-    if (!res.committed) { this.emit({ t: 'error', code: 'room-full', msg: 'That game already has two players.' }); return false; }
+    if (!res.committed) { this.emit({ t: 'error', code: 'room-full', msg: tr('That game already has two players.') }); return false; }
     this.role = 'guest';
     this.code = code;
     this.setPhase('linking');

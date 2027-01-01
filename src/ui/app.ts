@@ -21,6 +21,7 @@ import { dailyShotScreen } from './screens/dailyshot';
 import { arenaScreen, rivalsScreen, beatScreen } from './screens/modes';
 import { partyScreen, partyTvScreen, padScreen } from './screens/party';
 import { applyPaletteCss } from '../core/palette';
+import { tr } from '../core/text';
 
 export interface Nav {
   go(path: string, replace?: boolean): void;
@@ -72,7 +73,7 @@ export function mountApp(root: HTMLElement) {
   const backdrop = new MenuBackdrop(bgCanvas);
   const content = h('main', { class: 'content', id: 'content' });
   const topbar = h('header', { class: 'topbar' });
-  const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Main' });
+  const tabbar = h('nav', { class: 'tabbar', 'aria-label': tr('Main menu') });
   const shell = h('div', { class: 'shell' }, h('div', { class: 'menu-bg' }), bgCanvas, topbar, content, tabbar);
   root.append(shell);
 
@@ -198,12 +199,12 @@ export function mountApp(root: HTMLElement) {
     const st = dailyStatus();
     const grid = h('div', { class: 'daily-grid' }, ...DAILY.map((amt, i) =>
       h('div', { class: `daily-day ${i < st.day || (!st.claimable && i === st.day) ? 'done' : ''} ${i === st.day ? 'today' : ''} ${i === 6 ? 'big' : ''}` },
-        h('small', null, `Day ${i + 1}`), icon('coin', i === 6 ? 30 : 22), h('strong', null, String(amt)))));
+        h('small', null, tr('Day {0}', i + 1)), icon('coin', i === 6 ? 30 : 22), h('strong', null, String(amt)))));
     const claimBtn = btn(st.claimable ? `${t('claim')} +${st.amount}` : t('claimed'), () => {
       const got = claimDaily();
       if (got) {
         audio.play('reward');
-        toast(`+${got} coins`, 'good');
+        toast(tr('+{0} coins', got), 'good');
         close();
         renderTop();
         if (current === '/') render(true);
@@ -211,7 +212,7 @@ export function mountApp(root: HTMLElement) {
     }, { cls: 'primary', icon: 'gift', disabled: !st.claimable });
     const close = modal(h('div', { class: 'daily' },
       h('h2', { class: 'panel-title' }, t('daily')),
-      h('p', { class: 'muted center' }, 'Log in every day — the streak resets if you miss one.'),
+      h('p', { class: 'muted center' }, tr('Log in every day — the streak resets if you miss one.')),
       grid, claimBtn), { cls: 'daily-modal' });
   }
 

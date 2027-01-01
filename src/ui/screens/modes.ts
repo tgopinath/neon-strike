@@ -10,10 +10,11 @@ import { segmented } from './play';
 import { avatarUrl } from '../../progression/cosmetics';
 import { profile } from '../../progression/profile';
 import type { Nav } from '../app';
+import { tr } from '../../core/text';
 
 const SHORT = ['Rookie', 'Easy', 'Med', 'Hard', 'Pro', 'Max'];
 const diffPicker = (value: number, onChange: (v: number) => void) =>
-  segmented(DIFFICULTIES.map((_, i) => ({ value: i, label: SHORT[i] })), value, onChange);
+  segmented(DIFFICULTIES.map((_, i) => ({ value: i, label: tr(SHORT[i]) })), value, onChange);
 
 // ---------------------------------------------------------------- arena
 export function arenaScreen(nav: Nav) {
@@ -36,19 +37,19 @@ export function arenaScreen(nav: Nav) {
       },
     },
     h('span', { class: 'mut-ico' }, icon(m.icon, 26)),
-    h('strong', null, m.name),
-    h('small', null, m.desc),
-    featured.includes(m.id) ? h('span', { class: 'mut-badge' }, '1.5× rewards') : null);
+    h('strong', null, tr(m.name)),
+    h('small', null, tr(m.desc)),
+    featured.includes(m.id) ? h('span', { class: 'mut-badge' }, tr('1.5× rewards')) : null);
   }));
 
   const body = h('div', { class: 'stack' });
-  const startBtn = btn('Start match', () => {
+  const startBtn = btn(tr('Start match'), () => {
     if (!cfg.picks.length) return;
     const isFeatured = cfg.picks.every((p) => featured.includes(p as never));
     nav.play({
       mode: 'arena', difficulty: cfg.difficulty, winScore: cfg.winScore, timer: 0, suddenDeath: false,
       mutators: [...cfg.picks], featured: isFeatured,
-      opponent: { name: 'Arena Bot', avatar: 'a5', tag: `AI · ${DIFFICULTIES[cfg.difficulty].name}` },
+      opponent: { name: tr('Arena Bot'), avatar: 'a5', tag: tr('AI · {0}', tr(DIFFICULTIES[cfg.difficulty].name)) },
     });
   }, { cls: 'primary big', icon: 'play' });
 
@@ -57,15 +58,15 @@ export function arenaScreen(nav: Nav) {
     startBtn.disabled = !cfg.picks.length;
     body.replaceChildren(
       h('div', { class: 'card hero-card purple' },
-        h('h2', null, `Arena · Week ${weekIndex() + 1}`),
-        h('p', { class: 'muted' }, `Pick one or two mutators. This week’s playlist earns 1.5× XP and coins. Rotates in ${rot.days}d ${rot.hours}h.`)),
-      h('h2', { class: 'section-h' }, icon('calendar', 18), ' This week'),
+        h('h2', null, tr('Arena · Week {0}', weekIndex() + 1)),
+        h('p', { class: 'muted' }, tr('Pick one or two mutators. This week’s playlist earns 1.5× XP and coins. Rotates in {0}d {1}h.', rot.days, rot.hours))),
+      h('h2', { class: 'section-h' }, icon('calendar', 18), ' ' + tr('This week')),
       grid(featured),
-      h('h2', { class: 'section-h' }, 'All mutators'),
+      h('h2', { class: 'section-h' }, tr('All mutators')),
       grid(others),
       h('div', { class: 'card stack' },
-        h('div', { class: 'field' }, h('label', null, 'Opponent'), diffPicker(cfg.difficulty, (v) => { cfg.difficulty = v; persist(); })),
-        h('div', { class: 'field' }, h('label', null, 'First to'),
+        h('div', { class: 'field' }, h('label', null, tr('Opponent')), diffPicker(cfg.difficulty, (v) => { cfg.difficulty = v; persist(); })),
+        h('div', { class: 'field' }, h('label', null, tr('First to')),
           segmented([3, 5, 7].map((v) => ({ value: v, label: String(v) })), cfg.winScore, (v) => { cfg.winScore = v; persist(); }))),
       h('div', { class: 'sticky-cta' }, startBtn));
   }
@@ -88,8 +89,8 @@ export function rivalsScreen(nav: Nav) {
       mode: 'rival', difficulty: diff, winScore: cfg.winScore, timer: 0, suddenDeath: false,
       aiLevel: rivalLevel(cfg.rival, cfg.difficulty), rivalId: cfg.rival,
       opponent: isShadow
-        ? { name: `${p.name}’s Shadow`, avatar: p.avatar, tag: `Learned from ${shadow.value.matches} match${shadow.value.matches === 1 ? '' : 'es'}` }
-        : { name: r!.name, avatar: r!.avatar, tag: `${r!.title} · ${DIFFICULTIES[cfg.difficulty].name}` },
+        ? { name: tr('{0}’s Shadow', p.name), avatar: p.avatar, tag: shadow.value.matches === 1 ? tr('Learned from 1 match') : tr('Learned from {0} matches', shadow.value.matches) }
+        : { name: r!.name, avatar: r!.avatar, tag: `${tr(r!.title)} · ${tr(DIFFICULTIES[cfg.difficulty].name)}` },
     });
   }
 
@@ -104,22 +105,22 @@ export function rivalsScreen(nav: Nav) {
       },
       h('div', { class: 'rival-top' },
         h('span', { class: 'shadow-av' }, h('img', { src: avatarUrl(p.avatar), alt: '' }), icon('ghost', 18)),
-        h('div', null, h('strong', null, 'Your Shadow'),
-          h('small', { class: 'muted block' }, ready ? `An AI that plays like you · learned from ${sh.matches} match${sh.matches === 1 ? '' : 'es'}` : 'Play any match against the computer first: your Shadow learns from how you play.'))),
-      ready ? h('div', { class: 'trait-grid' }, ...shadowTraits().map((t) => h('div', null, h('small', null, t.label), h('strong', null, t.value)))) : null),
-      h('h2', { class: 'section-h' }, 'Rivals'),
+        h('div', null, h('strong', null, tr('Your Shadow')),
+          h('small', { class: 'muted block' }, ready ? sh.matches === 1 ? tr('An AI that plays like you · learned from 1 match') : tr('An AI that plays like you · learned from {0} matches', sh.matches) : tr('Play any match against the computer first: your Shadow learns from how you play.')))),
+      ready ? h('div', { class: 'trait-grid' }, ...shadowTraits().map((t) => h('div', null, h('small', null, tr(t.label)), h('strong', null, tr(t.value))))) : null),
+      h('h2', { class: 'section-h' }, tr('Rivals')),
       ...RIVALS.map((r) => h('button', {
         class: `rival-card ${cfg.rival === r.id ? 'on' : ''}`, style: `--c:${r.color}`,
         role: 'radio', 'aria-checked': String(cfg.rival === r.id), onclick: () => pick(r.id),
       },
       h('div', { class: 'rival-top' },
         h('img', { class: 'rival-av', src: avatarUrl(r.avatar), alt: '' }),
-        h('div', null, h('strong', null, `${r.name}`), h('small', { class: 'muted block' }, r.title)),
+        h('div', null, h('strong', null, `${r.name}`), h('small', { class: 'muted block' }, tr(r.title))),
         h('span', { class: 'rival-ico' }, icon(r.icon, 22))),
-      h('p', { class: 'muted small' }, r.desc))),
+      h('p', { class: 'muted small' }, tr(r.desc)))),
       cfg.rival !== 'shadow' ? h('div', { class: 'card stack' },
-        h('div', { class: 'field' }, h('label', null, 'Skill level'), diffPicker(cfg.difficulty, (v) => { cfg.difficulty = v; persist(); }))) : null,
-      h('div', { class: 'sticky-cta' }, btn('Start match', start, { cls: 'primary big', icon: 'play', disabled: cfg.rival === 'shadow' && !ready })),
+        h('div', { class: 'field' }, h('label', null, tr('Skill level')), diffPicker(cfg.difficulty, (v) => { cfg.difficulty = v; persist(); }))) : null,
+      h('div', { class: 'sticky-cta' }, btn(tr('Start match'), start, { cls: 'primary big', icon: 'play', disabled: cfg.rival === 'shadow' && !ready })),
 ] as (HTMLElement | null)[]).filter((x): x is HTMLElement => !!x));
   }
   if (cfg.rival === 'shadow' && !shadow.value.matches) cfg.rival = 'turtle';
@@ -134,18 +135,18 @@ export function beatScreen(nav: Nav) {
   return h('section', { class: 'setup beat' },
     h('div', { class: 'card hero-card beat-hero' },
       h('div', { class: 'beat-eq', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i')),
-      h('h2', null, 'Beat Strike · 124 BPM'),
-      h('p', { class: 'muted' }, 'The table pulses with the music. Hit the puck on the beat to raise your goal value: ×2, ×3, up to ×4. An off-beat hit or a goal against resets it.')),
+      h('h2', null, tr('Beat Strike · 124 BPM')),
+      h('p', { class: 'muted' }, tr('The table pulses with the music. Hit the puck on the beat to raise your goal value: ×2, ×3, up to ×4. An off-beat hit or a goal against resets it.'))),
     h('ul', { class: 'how-list card' },
-      h('li', null, icon('music', 18), 'Listen for the kick drum, or watch the ring pulse from centre ice.'),
-      h('li', null, icon('flame', 18), 'Chain on-beat hits, then score while your multiplier is high.'),
-      h('li', null, icon('phone', 18), 'Best with sound on. Phones buzz on every on-beat hit.')),
+      h('li', null, icon('music', 18), tr('Listen for the kick drum, or watch the ring pulse from centre ice.')),
+      h('li', null, icon('flame', 18), tr('Chain on-beat hits, then score while your multiplier is high.')),
+      h('li', null, icon('phone', 18), tr('Best with sound on. Phones buzz on every on-beat hit.'))),
     h('div', { class: 'card stack' },
-      h('div', { class: 'field' }, h('label', null, 'Opponent'), diffPicker(cfg.difficulty, (v) => { cfg.difficulty = v; persist(); })),
-      h('div', { class: 'field' }, h('label', null, 'Points to win'),
+      h('div', { class: 'field' }, h('label', null, tr('Opponent')), diffPicker(cfg.difficulty, (v) => { cfg.difficulty = v; persist(); })),
+      h('div', { class: 'field' }, h('label', null, tr('Points to win')),
         segmented([8, 10, 15].map((v) => ({ value: v, label: String(v) })), cfg.winScore, (v) => { cfg.winScore = v; persist(); }))),
-    h('div', { class: 'sticky-cta' }, btn('Start match', () => nav.play({
+    h('div', { class: 'sticky-cta' }, btn(tr('Start match'), () => nav.play({
       mode: 'beat', beat: true, difficulty: cfg.difficulty, winScore: cfg.winScore, timer: 0, suddenDeath: false,
-      opponent: { name: 'DJ Volt', avatar: 'a3', tag: `AI · ${DIFFICULTIES[cfg.difficulty].name}` },
+      opponent: { name: tr('DJ Volt'), avatar: 'a3', tag: tr('AI · {0}', tr(DIFFICULTIES[cfg.difficulty].name)) },
     }), { cls: 'primary big', icon: 'music' })));
 }

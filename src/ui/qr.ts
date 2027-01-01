@@ -1,9 +1,10 @@
 // QR codes for join links (Phone + Phone, Party). The encoder is loaded on
 // demand so it stays out of the main bundle.
 import { h } from './dom';
+import { tr } from '../core/text';
 
 export function qrSvg(text: string, size = 220): HTMLElement {
-  const box = h('div', { class: 'qr', role: 'img', 'aria-label': 'QR code with the join link', style: `width:${size + 16}px;height:${size + 16}px` });
+  const box = h('div', { class: 'qr', role: 'img', 'aria-label': tr('QR code with the join link'), style: `width:${size + 16}px;height:${size + 16}px` });
   import('qrcode-generator').then(({ default: qrcode }) => {
     const q = qrcode(0, 'M');
     q.addData(text);

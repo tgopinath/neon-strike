@@ -11,12 +11,13 @@ import type { PlayerInfo, ServerMsg } from '../../../shared/protocol';
 import type { Side } from '../../../shared/types';
 import type { Nav } from '../app';
 import { qrSvg, appLink } from '../qr';
+import { tr } from '../../core/text';
 
 export function multiScreen(nav: Nav) {
-  const cfg = load('local-cfg', { winScore: 7, timer: 0, suddenDeath: true, p2: 'Player 2', powerups: false });
+  const cfg = load('local-cfg', { winScore: 7, timer: 0, suddenDeath: true, p2: tr('Player 2'), powerups: false });
   const p2 = h('input', {
-    class: 'input', value: cfg.p2, maxlength: '14', 'aria-label': 'Player 2 name',
-    oninput: () => { cfg.p2 = p2.value.trim() || 'Player 2'; save('local-cfg', cfg); },
+    class: 'input', value: cfg.p2, maxlength: '14', 'aria-label': tr('Player 2 name'),
+    oninput: () => { cfg.p2 = p2.value.trim() || tr('Player 2'); save('local-cfg', cfg); },
   }) as HTMLInputElement;
   return h('section', { class: 'setup' },
     h('button', { class: 'mode-card online', onclick: () => { audio.play('click'); nav.go('/online'); } },
@@ -74,9 +75,9 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
       if (m.players[0] && m.players[1] && !launched) launch();
     } else if (m.t === 'joined') {
       audio.play('joined');
-      toast(`${m.player.name} joined`, 'good');
+      toast(tr('{0} joined', m.player.name), 'good');
     } else if (m.t === 'error') {
-      toast(m.msg, 'bad');
+      toast(tr(m.msg), 'bad');
       if (view === 'connecting') { view = 'lobby'; render(); }
     }
   }
@@ -120,8 +121,8 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
         icon('wifiOff', 40),
         h('h3', null, t('offline')),
         h('p', { class: 'muted small' }, usingFirebase
-          ? 'Check your internet connection and try again.'
-          : `Tried ${error}. Start it with “npm run server”, or set the address in Settings → ${t('serverUrl')}.`),
+          ? tr('Check your internet connection and try again.')
+          : tr('Tried {0}. Start it with “npm run server”, or set the address in Settings → {1}.', error, t('serverUrl'))),
         btn(t('retry'), connect, { cls: 'primary', icon: 'reset' }));
     } else if (view === 'lobby') {
       const code = h('input', {
@@ -131,14 +132,14 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
         onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') join(); },
       }) as HTMLInputElement;
       const join = () => {
-        if (code.value.length < 5) { toast('Enter the 5-character room code', 'bad'); return; }
+        if (code.value.length < 5) { toast(tr('Enter the 5-character room code'), 'bad'); return; }
         net.send({ t: 'join', code: code.value });
       };
       body = h('div', { class: 'stack' },
         h('div', { class: 'card me-card' },
           h('img', { class: 'me-avatar lg', src: avatarUrl(p.avatar), alt: '' }),
           h('div', null, h('strong', null, p.name), h('small', { class: 'muted block' }, `${t('rating')} ${p.rating}`)),
-          h('span', { class: 'live-dot' }, 'Online')),
+          h('span', { class: 'live-dot' }, tr('Online'))),
         btn(t('quickMatch'), () => net.send({ t: 'quick' }), { cls: 'primary big', icon: 'bolt' }),
         h('div', { class: 'card stack' },
           h('div', { class: 'field' }, h('label', null, `${t('createRoom')} · ${t('winScore')}`),
@@ -152,7 +153,7 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
       body = h('div', { class: 'card center-col' },
         h('div', { class: 'radar' }, h('i'), h('i'), h('i'), h('img', { src: avatarUrl(p.avatar), alt: '' })),
         h('h3', null, t('searching')),
-        h('p', { class: 'muted small' }, 'You’ll be matched with the next player who taps Quick match.'),
+        h('p', { class: 'muted small' }, tr('You’ll be matched with the next player who taps Quick match.')),
         btn(t('cancel'), () => { net.send({ t: 'cancelQuick' }); view = 'lobby'; render(); }, { cls: 'ghost' }));
     } else {
       const r = room!;
@@ -164,20 +165,20 @@ export function onlineScreen(nav: Nav, params: URLSearchParams) {
         pl ? h('small', null, `${t('rating')} ${pl.rating}`) : null);
       body = h('div', { class: 'card center-col room-card' },
         isSplit ? h('div', { class: 'split-howto' },
-          h('strong', null, 'Phone + Phone'),
-          h('p', { class: 'muted small' }, 'Scan this with the second phone. Then lay both phones flat, top edges touching, screens facing each player.'),
+          h('strong', null, tr('Phone + Phone')),
+          h('p', { class: 'muted small' }, tr('Scan this with the second phone. Then lay both phones flat, top edges touching, screens facing each player.')),
           qrSvg(appLink(`/online?room=${r.code}&split=1`), 200)) : null,
         h('small', { class: 'muted' }, t('roomCode')),
-        h('div', { class: 'room-code', 'aria-label': `Room code ${r.code.split('').join(' ')}` }, ...r.code.split('').map((c) => h('span', null, c))),
+        h('div', { class: 'room-code', 'aria-label': tr('Room code {0}', r.code.split('').join(' ')) }, ...r.code.split('').map((c) => h('span', null, c))),
         h('div', { class: 'row gap' },
           btn(t('copy'), async () => {
             try { await navigator.clipboard.writeText(r.code); toast(t('copied'), 'good'); } catch { toast(r.code); }
           }, { cls: 'small', icon: 'copy' }),
           btn(t('invite'), async () => {
-            const data = { title: 'NEON STRIKE', text: `Play air hockey with me! Room ${r.code}`, url: link };
+            const data = { title: 'NEON STRIKE', text: tr('Play air hockey with me! Room {0}', r.code), url: link };
             try {
               if (navigator.share) await navigator.share(data);
-              else { await navigator.clipboard.writeText(link); toast('Invite link copied', 'good'); }
+              else { await navigator.clipboard.writeText(link); toast(tr('Invite link copied'), 'good'); }
             } catch { /* user cancelled */ }
           }, { cls: 'small', icon: 'share' })),
         h('div', { class: 'slots' }, slot(r.players[0], 0), h('span', { class: 'vs' }, 'VS'), slot(r.players[1], 1)),

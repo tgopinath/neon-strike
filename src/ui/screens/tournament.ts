@@ -7,6 +7,7 @@ import { profile, addCoins, awardAchievement } from '../../progression/profile';
 import { avatarUrl } from '../../progression/cosmetics';
 import { DIFFICULTIES } from '../../game/ai';
 import type { Nav } from '../app';
+import { tr } from '../../core/text';
 
 interface Entrant { name: string; avatar: string; you?: boolean }
 interface TState {
@@ -59,12 +60,12 @@ export function tournamentScreen(nav: Nav) {
       root.replaceChildren(
         h('div', { class: 'card hero-card purple' },
           icon('trophy', 40),
-          h('h2', null, 'Neon Knockout'),
-          h('p', { class: 'muted' }, '8 pilots, 3 rounds, no second chances. Each round the AI gets tougher: Medium → Hard → Expert.'),
+          h('h2', null, tr('Neon Knockout')),
+          h('p', { class: 'muted' }, tr('8 pilots, 3 rounds, no second chances. Each round the AI gets tougher: Medium → Hard → Expert.')),
           h('ul', { class: 'prize-list' },
-            h('li', null, h('span', null, 'Win quarter-final'), h('strong', null, `+${ROUND_COINS[0]}`)),
-            h('li', null, h('span', null, 'Win semi-final'), h('strong', null, `+${ROUND_COINS[1]}`)),
-            h('li', null, h('span', null, 'Champion'), h('strong', null, `+${CHAMPION_COINS} + trophy`)))),
+            h('li', null, h('span', null, tr('Win quarter-final')), h('strong', null, `+${ROUND_COINS[0]}`)),
+            h('li', null, h('span', null, tr('Win semi-final')), h('strong', null, `+${ROUND_COINS[1]}`)),
+            h('li', null, h('span', null, tr('Champion')), h('strong', null, tr('+{0} + trophy', CHAMPION_COINS))))),
         h('div', { class: 'sticky-cta' }, btn(t('enter'), () => { store.set(newTournament()); render(); }, { cls: 'primary big', icon: 'trophy' })));
       return;
     }
@@ -84,12 +85,12 @@ export function tournamentScreen(nav: Nav) {
     let cta: HTMLElement;
     if (s.result === 'champion') {
       cta = h('div', { class: 'card center-col champion' }, icon('trophy', 46), h('h2', null, t('champion')),
-        h('p', { class: 'muted' }, `You won the Neon Knockout. +${CHAMPION_COINS} coins.`),
-        btn('New tournament', () => { store.set(newTournament()); render(); }, { cls: 'primary', icon: 'reset' }));
+        h('p', { class: 'muted' }, tr('You won the Neon Knockout. +{0} coins.', CHAMPION_COINS)),
+        btn(tr('New tournament'), () => { store.set(newTournament()); render(); }, { cls: 'primary', icon: 'reset' }));
     } else if (s.result === 'out') {
       cta = h('div', { class: 'card center-col' }, h('h2', null, t('eliminated')),
-        h('p', { class: 'muted' }, `Knocked out in the ${ROUND_NAME[s.round - 1].toLowerCase()}. +20 coins for taking part.`),
-        btn('Try again', () => { store.set(newTournament()); render(); }, { cls: 'primary', icon: 'reset' }));
+        h('p', { class: 'muted' }, tr('Knocked out: {0}. +20 coins for taking part.', tr(ROUND_NAME[s.round - 1]))),
+        btn(tr('Try again'), () => { store.set(newTournament()); render(); }, { cls: 'primary', icon: 'reset' }));
     } else {
       const cur = s.rounds[s.round];
       const myIdx = cur.indexOf(0);
@@ -100,9 +101,9 @@ export function tournamentScreen(nav: Nav) {
         h('div', { class: 'vs-row' },
           h('div', { class: 'vs-p blue' }, h('img', { src: avatarUrl(profile.value.avatar), alt: '' }), h('strong', null, t('you'))),
           h('span', { class: 'vs' }, 'VS'),
-          h('div', { class: 'vs-p pink' }, h('img', { src: avatarUrl(opp.avatar), alt: '' }), h('strong', null, opp.name), h('small', null, DIFFICULTIES[diff].name))),
+          h('div', { class: 'vs-p pink' }, h('img', { src: avatarUrl(opp.avatar), alt: '' }), h('strong', null, opp.name), h('small', null, tr(DIFFICULTIES[diff].name)))),
         btn(`${t('play')} · ${t('winScore')} 5`, () => playRound(opp, diff), { cls: 'primary big', icon: 'play' }),
-        h('button', { class: 'link-btn', onclick: () => { audio.play('click'); store.set({ active: false, result: null, rounds: [], round: 0 }); render(); } }, 'Forfeit tournament'));
+        h('button', { class: 'link-btn', onclick: () => { audio.play('click'); store.set({ active: false, result: null, rounds: [], round: 0 }); render(); } }, tr('Forfeit tournament')));
     }
     root.replaceChildren(cta, h('div', { class: 'card bracket-card' }, bracket));
   };
@@ -110,7 +111,7 @@ export function tournamentScreen(nav: Nav) {
   const playRound = (opp: Entrant, diff: number) => {
     nav.play({
       mode: 'tournament', difficulty: diff, winScore: 5, timer: 0, suddenDeath: false,
-      opponent: { name: opp.name, avatar: opp.avatar, tag: `${ROUND_NAME[store.value.round]} · ${DIFFICULTIES[diff].name}` },
+      opponent: { name: opp.name, avatar: opp.avatar, tag: `${tr(ROUND_NAME[store.value.round])} · ${tr(DIFFICULTIES[diff].name)}` },
       onExit: () => nav.go('/tournament', true),
       resultActions: (won, wrap) => {
         const s = advance(store.value, !!won);
@@ -119,14 +120,14 @@ export function tournamentScreen(nav: Nav) {
         if (won && s.result === 'champion') {
           addCoins(CHAMPION_COINS);
           const a = awardAchievement('champion');
-          note = `Champion! +${CHAMPION_COINS} coins${a ? ` · ${a.name} +${a.coins}` : ''}`;
+          note = tr('Champion! +{0} coins{1}', CHAMPION_COINS, a ? ` · ${tr(a.name)} +${a.coins}` : '');
           audio.play('reward');
         } else if (won) {
           addCoins(ROUND_COINS[s.round - 1]);
-          note = `${ROUND_NAME[s.round - 1]} won · +${ROUND_COINS[s.round - 1]} coins`;
+          note = tr('{0} won · +{1} coins', tr(ROUND_NAME[s.round - 1]), ROUND_COINS[s.round - 1]);
         } else {
           addCoins(20);
-          note = `${t('eliminated')} · +20 coins`;
+          note = `${t('eliminated')} · ${tr('+{0} coins', 20)}`;
         }
         toast(note, won ? 'good' : 'info');
         wrap.append(h('div', { class: 'tourney-note' }, note));

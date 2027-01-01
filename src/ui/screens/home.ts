@@ -1,5 +1,6 @@
 import { h, icon, type IconName } from '../dom';
 import { t, type Key } from '../../core/i18n';
+import { tr } from '../../core/text';
 import { audio } from '../../audio/audio';
 import { profile, levelInfo, dailyStatus } from '../../progression/profile';
 import type { Nav } from '../app';
@@ -21,7 +22,7 @@ export function homeScreen(nav: Nav) {
   const shot = todayState();
   const solved = shot.tries.some((t) => t.ok);
   const shotDone = solved || shot.tries.length >= 3;
-  const week = weeklyPlaylist().map((id) => mutator(id)!.name).join(' · ');
+  const week = weeklyPlaylist().map((id) => tr(mutator(id)!.name)).join(' · ');
   const dailyCard = h('button', { class: `daily-shot-card ${shotDone ? 'done' : ''}`, onclick: () => { audio.play('click'); nav.go('/shot'); } },
     h('span', { class: 'ds-ico' }, icon('target', 26)),
     h('span', { class: 'tile-text' },

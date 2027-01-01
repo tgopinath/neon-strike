@@ -138,7 +138,7 @@ export class ShotSim {
     switch (pz.kind) {
       case 'banks':
         return this.banks >= pz.need ? this.finish(true, 'Bank shot!', speed)
-          : this.finish(false, this.banks ? `Only ${this.banks} wall${this.banks > 1 ? 's' : ''}` : 'No bank', speed);
+          : this.finish(false, this.banks > 1 ? `Only ${this.banks} walls` : this.banks ? 'Only 1 wall' : 'No bank', speed);
       case 'gate':
         return (this.gates & allGates) === allGates ? this.finish(true, 'Threaded!', speed) : this.finish(false, 'Missed a gate', speed);
       case 'speed':

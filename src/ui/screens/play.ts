@@ -5,6 +5,7 @@ import { audio } from '../../audio/audio';
 import { DIFFICULTIES } from '../../game/ai';
 import { WIN_SCORES } from '../../../shared/constants';
 import type { Nav } from '../app';
+import { tr } from '../../core/text';
 
 const DESC = ['diff0', 'diff1', 'diff2', 'diff3', 'diff4', 'diff5'] as const;
 const COINS = [10, 20, 35, 50, 80, 120];
@@ -54,7 +55,7 @@ export function playScreen(nav: Nav) {
       onclick: () => { audio.play('click'); cfg.difficulty = i; persist(); renderList(); },
     },
     h('span', { class: 'diff-pips' }, ...Array.from({ length: 6 }, (_, k) => h('i', { class: k <= i ? 'lit' : '' }))),
-    h('span', { class: 'diff-text' }, h('strong', null, d.name), h('small', null, t(DESC[i]))),
+    h('span', { class: 'diff-text' }, h('strong', null, tr(d.name)), h('small', null, t(DESC[i]))),
     h('span', { class: 'diff-reward' }, `+${COINS[i]}`))));
   renderList();
 
@@ -67,7 +68,7 @@ export function playScreen(nav: Nav) {
       btn(t('start'), () => {
         nav.play({
           mode: 'single', difficulty: cfg.difficulty, winScore: cfg.winScore, timer: cfg.timer, suddenDeath: cfg.suddenDeath, powerups: cfg.powerups,
-          opponent: { name: AI_NAMES[cfg.difficulty], avatar: AI_AVATARS[cfg.difficulty], tag: `AI · ${DIFFICULTIES[cfg.difficulty].name}` },
+          opponent: { name: AI_NAMES[cfg.difficulty], avatar: AI_AVATARS[cfg.difficulty], tag: tr('AI · {0}', tr(DIFFICULTIES[cfg.difficulty].name)) },
         });
       }, { cls: 'primary big', icon: 'play' })),
   );
@@ -83,7 +84,7 @@ export function practiceScreen(nav: Nav) {
   return h('section', { class: 'setup' },
     h('div', { class: 'card hero-card green' },
       h('h2', null, t('practice')),
-      h('p', { class: 'muted' }, 'Unlimited play with no timer. Reset the puck any time and tune its speed — change both mid-session from the bar above your mallet.')),
+      h('p', { class: 'muted' }, tr('Unlimited play with no timer. Reset the puck any time and tune its speed — change both mid-session from the bar above your mallet.'))),
     h('div', { class: 'card stack' },
       h('div', { class: 'field' }, h('label', null, t('opponent')),
         segmented([{ value: 'moving', label: t('moving') }, { value: 'stationary', label: t('stationary') }], cfg.opponent,
@@ -93,7 +94,7 @@ export function practiceScreen(nav: Nav) {
       btn(t('start'), () => nav.play({
         mode: 'practice', difficulty: 2, winScore: 0, timer: 0, suddenDeath: false,
         practice: { ...cfg },
-        opponent: { name: 'Training Bot', avatar: 'a8', tag: cfg.opponent === 'stationary' ? t('stationary') : t('moving') },
+        opponent: { name: tr('Training Bot'), avatar: 'a8', tag: cfg.opponent === 'stationary' ? t('stationary') : t('moving') },
       }), { cls: 'primary big', icon: 'play' })),
   );
 }

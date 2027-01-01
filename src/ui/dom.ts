@@ -1,5 +1,6 @@
 // Small DOM helpers + inline SVG icon set (stroke icons, currentColor).
 import { audio } from '../audio/audio';
+import { tr } from '../core/text';
 
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, unknown> & { class?: string; style?: string };
@@ -111,7 +112,7 @@ export function modal(content: HTMLElement, opts: { onClose?: () => void; cls?: 
   };
   const back = h('div', { class: 'modal-back', onclick: (e: Event) => { if (e.target === back) close(); } },
     h('div', { class: `modal ${opts.cls ?? ''}`, role: 'dialog', 'aria-modal': 'true' },
-      h('button', { class: 'icon-btn modal-x', 'aria-label': 'Close', onclick: close }, icon('close')),
+      h('button', { class: 'icon-btn modal-x', 'aria-label': tr('Close'), onclick: close }, icon('close')),
       content));
   document.body.append(back);
   return close;

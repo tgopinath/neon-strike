@@ -4,6 +4,7 @@ import { t } from '../../core/i18n';
 import { audio } from '../../audio/audio';
 import { profile, owns, buy, equip, levelInfo } from '../../progression/profile';
 import { CATALOG, CATEGORY_LABEL, avatarUrl, type Category, type Item, type Theme } from '../../progression/cosmetics';
+import { tr } from '../../core/text';
 
 let lastCat: Category = 'theme';
 
@@ -26,7 +27,7 @@ export function lockerScreen(_nav: unknown, params: URLSearchParams) {
   if (pc && pc in CATALOG) lastCat = pc;
   const chips = h('div', { class: 'chips', role: 'tablist' });
   const grid = h('div', { class: 'locker-grid' });
-  const note = h('p', { class: 'muted small center' }, 'Cosmetics are visual only — they never change puck physics or AI.');
+  const note = h('p', { class: 'muted small center' }, tr('Cosmetics are visual only — they never change puck physics or AI.'));
 
   const render = () => {
     const p = profile.value;
@@ -34,7 +35,7 @@ export function lockerScreen(_nav: unknown, params: URLSearchParams) {
     chips.replaceChildren(...(Object.keys(CATALOG) as Category[]).map((c) => h('button', {
       class: `chip ${c === lastCat ? 'on' : ''}`, role: 'tab', 'aria-selected': String(c === lastCat),
       onclick: () => { audio.play('click'); lastCat = c; render(); },
-    }, CATEGORY_LABEL[c])));
+    }, tr(CATEGORY_LABEL[c]))));
     grid.replaceChildren(...CATALOG[lastCat].map((it) => {
       const own = owns(it.cat, it.id);
       const equipped = it.cat === 'avatar' ? p.avatar === it.id : p.equipped[it.cat] === it.id;
@@ -47,13 +48,13 @@ export function lockerScreen(_nav: unknown, params: URLSearchParams) {
         class: `btn small buy ${p.coins < it.price ? 'poor' : ''}`,
         onclick: () => {
           const r = buy(it.cat, it.id);
-          if (r === 'ok') { audio.play('reward'); equip(it.cat, it.id); toast(`${it.name} unlocked`, 'good'); }
-          else { audio.play('click'); toast(r === 'coins' ? `Need ${it.price - p.coins} more coins` : `Reach level ${it.level}`, 'bad'); }
+          if (r === 'ok') { audio.play('reward'); equip(it.cat, it.id); toast(tr('{0} unlocked', tr(it.name)), 'good'); }
+          else { audio.play('click'); toast(r === 'coins' ? tr('Need {0} more coins', it.price - p.coins) : tr('Reach level {0}', it.level), 'bad'); }
           render();
         },
       }, icon('coin', 14), String(it.price));
       return h('div', { class: `item ${equipped ? 'equipped' : ''} ${locked ? 'locked' : ''}` },
-        h('div', { class: 'item-pv' }, preview(it)), h('strong', { class: 'item-name' }, it.name), action);
+        h('div', { class: 'item-pv' }, preview(it)), h('strong', { class: 'item-name' }, tr(it.name)), action);
     }));
   };
   render();

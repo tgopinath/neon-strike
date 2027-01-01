@@ -13,6 +13,7 @@ import { submitDaily, fetchDaily, socialEnabled, type DailyEntry } from '../../n
 import { appLink } from '../qr';
 import { openShot } from '../shot';
 import type { Nav } from '../app';
+import { tr } from '../../core/text';
 
 interface Try { ok: boolean; banks: number; kmh: number; reason: string; r: string }
 interface DailyState {
@@ -34,7 +35,7 @@ let puzzles: Puzzle[] | null = null;
 export async function loadPuzzle(day: number): Promise<Puzzle> {
   if (!puzzles) {
     const res = await fetch('daily/puzzles.json');
-    if (!res.ok) throw new Error('Could not load the daily puzzle');
+    if (!res.ok) throw new Error(tr('Could not load the daily puzzle'));
     puzzles = (await res.json()) as Puzzle[];
   }
   const p = puzzles[(Math.max(1, day) - 1) % puzzles.length];
@@ -55,10 +56,10 @@ export function todayState(): DailyState {
 const WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 function difficultyLabel(day: number) {
   const dow = (new Date(EPOCH + (day - 1) * 864e5).getUTCDay() + 6) % 7;
-  return `${WEEKDAY[dow]} · ${['Easy', 'Easy', 'Medium', 'Medium', 'Hard', 'Hard', 'Brutal'][dow]}`;
+  return `${tr(WEEKDAY[dow])} · ${[tr('Easy'), tr('Easy'), tr('Medium'), tr('Medium'), tr('Hard'), tr('Hard'), tr('Brutal')][dow]}`;
 }
 
-const banksText = (n: number) => `${n} bank${n === 1 ? '' : 's'}`;
+const banksText = (n: number) => n === 1 ? tr('1 bank') : tr('{0} banks', n);
 
 export function squares(tries: Try[]) {
   const sq: string[] = tries.map((t) => (t.ok ? '🟩' : '⬛'));
@@ -73,16 +74,16 @@ function bestTry(tries: Try[]) {
 
 export function shareText(pz: Puzzle, tries: Try[]) {
   const best = bestTry(tries);
-  const stat = best ? ` · ${best.t.banks} bank${best.t.banks === 1 ? '' : 's'} · ${best.t.kmh} km/h` : '';
+  const stat = best ? ` · ${banksText(best.t.banks)} · ${best.t.kmh} km/h` : '';
   const link = best ? appLink(`/shot?d=${pz.d}&r=${best.t.r}`) : appLink('/shot');
-  return `⚡ Neon Strike #${pz.d} · ${squares(tries)}${stat}\n${objectiveText(pz)}\n${link}`;
+  return tr('⚡ Neon Strike #{0} · {1}{2}\n{3}\n{4}', pz.d, squares(tries), stat, tr(objectiveText(pz)), link);
 }
 
 export function nextPuzzleIn() {
   const now = new Date();
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const ms = next.getTime() - now.getTime();
-  return `${Math.floor(ms / 36e5)}h ${Math.floor((ms % 36e5) / 6e4)}m`;
+  return tr('{0}h {1}m', Math.floor(ms / 36e5), Math.floor((ms % 36e5) / 6e4));
 }
 
 export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
@@ -94,8 +95,8 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
 
   root.append(h('div', { class: 'card center-col' }, h('div', { class: 'loader-ring' })));
   loadPuzzle(viewDay).then((p) => { pz = p; render(); }).catch(() => {
-    root.replaceChildren(h('div', { class: 'card center-col state-error' }, icon('wifiOff', 40), h('p', null, 'Could not load the puzzle. Check your connection.'),
-      btn('Retry', () => nav.refresh(), { cls: 'primary', icon: 'reset' })));
+    root.replaceChildren(h('div', { class: 'card center-col state-error' }, icon('wifiOff', 40), h('p', null, tr('Could not load the puzzle. Check your connection.')),
+      btn(tr('Retry'), () => nav.refresh(), { cls: 'primary', icon: 'reset' })));
   });
 
   function playTry() {
@@ -104,7 +105,7 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
     if (st.tries.length >= 3 || st.tries.some((t) => t.ok)) return;
     const n = st.tries.length + 1;
     nav.overlay((root2, done) => openShot(root2, pz!, {
-      label: `Try ${n} of 3`,
+      label: tr('Try {0} of 3', n),
       onDone: (res, frames) => {
         done();
         if (res) recordTry(res, frames);
@@ -126,10 +127,10 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
       if (tries.length === 1) patch.aces = st.aces + 1;
       const coins = [120, 80, 50][tries.length - 1];
       addCoins(coins);
-      toast(`Solved! +${coins} coins`, 'good');
+      toast(tr('Solved! +{0} coins', coins), 'good');
       const a = awardAchievement('daily_1');
       const b = tries.length === 1 ? awardAchievement('daily_ace') : null;
-      [a, b].filter(Boolean).forEach((x) => setTimeout(() => toast(`Achievement: ${x!.name}`, 'good'), 1200));
+      [a, b].filter(Boolean).forEach((x) => setTimeout(() => toast(tr('Achievement: {0}', tr(x!.name)), 'good'), 1200));
     }
     dailyShot.set(patch);
     const finished = res.ok || tries.length >= 3;
@@ -158,7 +159,7 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
     const text = shareText(pz, todayState().tries);
     try {
       if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); toast('Result copied — paste it anywhere', 'good'); }
+      else { await navigator.clipboard.writeText(text); toast(tr('Result copied — paste it anywhere'), 'good'); }
     } catch { /* cancelled */ }
   }
 
@@ -170,7 +171,7 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
   const board = h('div', { class: 'stack' });
   async function renderBoard() {
     if (!pz) return;
-    if (!socialEnabled) { board.replaceChildren(h('p', { class: 'muted small center' }, 'The daily leaderboard needs the online server.')); return; }
+    if (!socialEnabled) { board.replaceChildren(h('p', { class: 'muted small center' }, tr('The daily leaderboard needs the online server.'))); return; }
     board.replaceChildren(h('div', { class: 'lb-row skeleton' }), h('div', { class: 'lb-row skeleton' }));
     try {
       const { rows, me } = await fetchDaily(pz.d, 50);
@@ -180,17 +181,17 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
         const f = decodeFrames(r.r);
         return !!f && verify(pz!, f).ok;
       });
-      if (!ok.length) { board.replaceChildren(h('p', { class: 'muted small center' }, 'No scores yet today. Be the first.')); return; }
+      if (!ok.length) { board.replaceChildren(h('p', { class: 'muted small center' }, tr('No scores yet today. Be the first.'))); return; }
       board.replaceChildren(h('div', { class: 'lb-list' }, ...ok.slice(0, 25).map((r, i) =>
         h('div', { class: `lb-row ${r.uid === me ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}` },
           h('span', { class: 'lb-rank' }, String(i + 1)),
           h('img', { class: 'lb-avatar', src: avatarUrl(r.avatar), alt: '' }),
           h('span', { class: 'lb-name' }, h('strong', null, r.name), h('small', null, `${r.tries}${r.solved ? ` · ${banksText(r.banks)} · ${r.kmh} km/h` : ''}`)),
           r.solved && r.r
-            ? h('button', { class: 'chip-btn', 'aria-label': `Watch ${r.name}'s shot`, onclick: () => { audio.play('click'); watch(decodeFrames(r.r)!, `Replay · ${r.name}`); } }, icon('play', 14), String(r.score))
+            ? h('button', { class: 'chip-btn', 'aria-label': tr('Watch {0}\'s shot', r.name), onclick: () => { audio.play('click'); watch(decodeFrames(r.r)!, tr('Replay · {0}', r.name)); } }, icon('play', 14), String(r.score))
             : h('span', { class: 'lb-rating' }, String(r.score))))));
     } catch {
-      board.replaceChildren(h('p', { class: 'muted small center' }, 'Could not load the leaderboard.'));
+      board.replaceChildren(h('p', { class: 'muted small center' }, tr('Could not load the leaderboard.')));
     }
   }
 
@@ -205,10 +206,10 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
       const frames = decodeFrames(replayCode);
       const res = frames ? verify(pz, frames) : null;
       parts.push(h('div', { class: 'card hero-card gold stack' },
-        h('div', { class: 'row-head' }, icon('film', 24), h('div', null, h('strong', null, `Shared shot · Daily Shot #${pz.d}`),
-          h('small', { class: 'muted block' }, res?.ok ? `Solved · ${banksText(res.banks)} · ${res.kmh} km/h` : 'This replay does not score.'))),
-        frames ? btn('Watch the shot', () => watch(frames, 'Shared replay'), { cls: 'primary', icon: 'play' }) : null,
-        !isToday ? btn('Play today’s puzzle', () => nav.go('/shot', true), { icon: 'target' }) : null));
+        h('div', { class: 'row-head' }, icon('film', 24), h('div', null, h('strong', null, tr('Shared shot · Daily Shot #{0}', pz.d)),
+          h('small', { class: 'muted block' }, res?.ok ? tr('Solved · {0} · {1} km/h', banksText(res.banks), res.kmh) : tr('This replay does not score.')))),
+        frames ? btn(tr('Watch the shot'), () => watch(frames, tr('Shared replay')), { cls: 'primary', icon: 'play' }) : null,
+        !isToday ? btn(tr('Play today’s puzzle'), () => nav.go('/shot', true), { icon: 'target' }) : null));
     }
 
     if (isToday || !replayCode) {
@@ -216,27 +217,27 @@ export function dailyShotScreen(nav: Nav, params: URLSearchParams) {
       const done = solved || st.tries.length >= 3;
       parts.push(h('div', { class: 'card shot-card stack' },
         h('div', { class: 'shot-head' },
-          h('div', null, h('small', { class: 'muted' }, `DAILY SHOT #${pz.d} · ${difficultyLabel(pz.d)}`), h('h2', null, objectiveText(pz))),
-          h('div', { class: 'shot-squares', 'aria-label': `${st.tries.length} of 3 tries used` }, squares(st.tries))),
+          h('div', null, h('small', { class: 'muted' }, tr('DAILY SHOT #{0} · {1}', pz.d, difficultyLabel(pz.d))), h('h2', null, tr(objectiveText(pz)))),
+          h('div', { class: 'shot-squares', 'aria-label': tr('{0} of 3 tries used', st.tries.length) }, squares(st.tries))),
         st.tries.length ? h('ul', { class: 'try-list' }, ...st.tries.map((t, i) => h('li', { class: t.ok ? 'ok' : '' },
-          h('span', null, `Try ${i + 1}`), h('span', null, t.reason), t.ok ? h('span', { class: 'muted' }, `${banksText(t.banks)} · ${t.kmh} km/h`) : null))) : null,
+          h('span', null, tr('Try {0}', i + 1)), h('span', null, tr(t.reason)), t.ok ? h('span', { class: 'muted' }, `${banksText(t.banks)} · ${t.kmh} km/h`) : null))) : null,
         !done
-          ? btn(st.tries.length ? `Try again (${3 - st.tries.length} left)` : 'Take your shot', playTry, { cls: 'primary big', icon: 'target' })
+          ? btn(st.tries.length ? tr('Try again ({0} left)', 3 - st.tries.length) : tr('Take your shot'), playTry, { cls: 'primary big', icon: 'target' })
           : h('div', { class: 'stack' },
-            h('p', { class: 'center shot-verdict' }, solved ? 'Solved! Come back tomorrow for a new shot.' : 'Out of tries. Tomorrow’s a new table.'),
-            btn('Share result', share, { cls: 'primary', icon: 'share' }),
-            solved ? btn('Watch my shot', () => { const b = bestTry(st.tries)!; watch(decodeFrames(b.t.r)!, 'Your shot'); }, { icon: 'film' })
-              : btn('Show a solution', () => watch(decodeFrames(pz!.sol)!, 'One solution'), { icon: 'eye' })),
-        h('p', { class: 'muted small center' }, `Next puzzle in ${nextPuzzleIn()} · 3 tries · 4-second shot clock`)));
+            h('p', { class: 'center shot-verdict' }, solved ? tr('Solved! Come back tomorrow for a new shot.') : tr('Out of tries. Tomorrow’s a new table.')),
+            btn(tr('Share result'), share, { cls: 'primary', icon: 'share' }),
+            solved ? btn(tr('Watch my shot'), () => { const b = bestTry(st.tries)!; watch(decodeFrames(b.t.r)!, tr('Your shot')); }, { icon: 'film' })
+              : btn(tr('Show a solution'), () => watch(decodeFrames(pz!.sol)!, tr('One solution')), { icon: 'eye' })),
+        h('p', { class: 'muted small center' }, tr('Next puzzle in {0} · 3 tries · 4-second shot clock', nextPuzzleIn()))));
 
       parts.push(h('div', { class: 'stat-strip' },
-        h('div', null, h('strong', null, String(st.streak)), h('small', null, 'Streak')),
-        h('div', null, h('strong', null, String(st.solved)), h('small', null, 'Solved')),
-        h('div', null, h('strong', null, String(st.played)), h('small', null, 'Played')),
-        h('div', null, h('strong', null, String(st.aces)), h('small', null, 'First try'))));
+        h('div', null, h('strong', null, String(st.streak)), h('small', null, tr('Streak'))),
+        h('div', null, h('strong', null, String(st.solved)), h('small', null, tr('Solved'))),
+        h('div', null, h('strong', null, String(st.played)), h('small', null, tr('Played'))),
+        h('div', null, h('strong', null, String(st.aces)), h('small', null, tr('First try')))));
     }
 
-    parts.push(h('h2', { class: 'section-h' }, icon('trophy', 18), ` Today’s board${isToday ? '' : ` · #${pz.d}`}`), board);
+    parts.push(h('h2', { class: 'section-h' }, icon('trophy', 18), ' ' + tr('Today’s board{0}', isToday ? '' : ` · #${pz.d}`)), board);
     root.replaceChildren(...parts);
     renderBoard();
     // A finished day that failed to submit earlier (offline) retries now.
