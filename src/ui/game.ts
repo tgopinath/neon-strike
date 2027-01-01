@@ -582,12 +582,12 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     }
 
     const title = twoHumans
-      ? `${winner === 0 ? botName : topName} ${t('victory').toLowerCase()}!`
+      ? tr('{0} wins!', winner === 0 ? botName : topName)
       : won === null ? t('draw') : won ? t('victory') : t('defeat');
     const winAvatar = winner === 1 ? setup.opponent.avatar : p.avatar;
     const body = h('div', { class: `panel result-panel ${won === false && !twoHumans ? 'lose' : 'win'}` },
       party ? null : h('div', { class: 'result-avatar-wrap' }, h('img', { class: 'result-avatar', src: avatarUrl(winAvatar), alt: '' })),
-      h('h2', { class: 'result-title', 'data-text': title }, title),
+      h('h2', { class: `result-title ${twoHumans ? 'named' : ''}`, 'data-text': title }, title),
       extra?.reason === 'forfeit' ? h('p', { class: 'muted center' }, tr('Opponent forfeited')) : null,
       h('div', { class: 'result-score' },
         h('span', { class: 'blue' }, String(score[0])), h('i', null, '–'), h('span', { class: 'pink' }, String(score[1]))),
@@ -599,7 +599,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
     body.append(h('div', { class: 'style-sum' }, ...sides.map((s) => h('div', { class: `style-line ${s ? 'pink' : 'blue'}` },
       h('span', { class: 'style-pts' }, icon('star', 16), tr('{0} style', style.points[s].toLocaleString())),
       style.best[s] > 1 ? h('span', { class: 'muted' }, tr('best combo ×{0}', style.best[s])) : null,
-      h('span', { class: 'style-tags' }, ...Object.entries(style.counts[s]).map(([k, v]) => h('i', null, `${k}${v > 1 ? ` ×${v}` : ''}`)))))));
+      h('span', { class: 'style-tags' }, ...Object.entries(style.counts[s]).map(([k, v]) => h('i', null, `${k === 'MULTI BANK' ? tr('MULTI BANK') : tr(k)}${v > 1 ? ` ×${v}` : ''}`)))))));
 
     if (rewards && (rewards.xp || rewards.coins)) {
       const lv = levelInfo(profile.value.xp);
@@ -617,7 +617,7 @@ export function openGame(root: HTMLElement, setup: GameSetup): () => void {
       }
     }
     rewards?.unlocked.forEach((a, i) => {
-      body.append(h('div', { class: 'ach-unlock', style: `animation-delay:${0.5 + i * 0.2}s` }, icon('trophy', 18), `${tr(a.name)} · +${a.coins}`));
+      body.append(h('div', { class: 'ach-unlock', style: `animation-delay:${0.5 + i * 0.2}s` }, icon('trophy', 18), `${tr(a.name)} · \u2066+${a.coins}\u2069`));
     });
     if (sample && setup.rivalId !== 'shadow') {
       body.append(h('p', { class: 'muted small center' }, icon('ghost', 14), ' ' + tr('Your Shadow learned from this match.')));
@@ -779,7 +779,7 @@ export function openStats(st: MatchStats, both: boolean) {
     const s = summary(st, side);
     return h('div', { class: 'stat-tiles' },
       tile(tr('Shots'), s.shots), tile(tr('Saves'), s.saves), tile(tr('Save %'), s.savePct),
-      tile(tr('Top speed'), `${s.top} km/h`), tile(tr('Avg shot'), `${s.avg} km/h`), tile(tr('Goals'), s.goals));
+      tile(tr('Top speed'), tr('{0} km/h', s.top)), tile(tr('Avg shot'), tr('{0} km/h', s.avg)), tile(tr('Goals'), s.goals));
   };
   const tile = (label: string, v: string | number) => h('div', { class: 'stat-tile' }, h('strong', null, String(v)), h('small', null, label));
 

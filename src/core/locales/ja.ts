@@ -49,7 +49,7 @@ const d: Dict = {
   goal: 'ゴール',
   overtime: '延長戦',
   nextGoalWins: '次のゴールで勝利',
-  duration: '持続時間',
+  duration: '試合時間',
   rewards: '報酬',
   sound: '効果音',
   music: '音楽',
