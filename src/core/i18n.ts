@@ -70,6 +70,7 @@ const LOADERS: Record<Exclude<Lang, 'en'>, () => Promise<{ default: Dict }>> = {
   kn: () => import('./locales/kn'), ml: () => import('./locales/ml'), bn: () => import('./locales/bn'),
   mr: () => import('./locales/mr'), es: () => import('./locales/es'), pt: () => import('./locales/pt'),
   fr: () => import('./locales/fr'), id: () => import('./locales/id'), ar: () => import('./locales/ar'),
+  zh: () => import('./locales/zh'), ja: () => import('./locales/ja'), de: () => import('./locales/de'), ru: () => import('./locales/ru'), ko: () => import('./locales/ko'),
 };
 const dicts: Partial<Record<Lang, Dict>> = { en };
 
@@ -79,6 +80,7 @@ export const LANGS: { id: Lang; label: string }[] = [
   { id: 'bn', label: 'বাংলা' }, { id: 'mr', label: 'मराठी' }, { id: 'es', label: 'Español' },
   { id: 'pt', label: 'Português' }, { id: 'fr', label: 'Français' }, { id: 'id', label: 'Bahasa Indonesia' },
   { id: 'ar', label: 'العربية' },
+  { id: 'zh', label: '中文' }, { id: 'ja', label: '日本語' }, { id: 'de', label: 'Deutsch' }, { id: 'ru', label: 'Русский' }, { id: 'ko', label: '한국어' },
 ];
 export const RTL_LANGS: Lang[] = ['ar'];
 export const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.id === v);

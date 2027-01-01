@@ -147,7 +147,7 @@ function pickup(kind: 'big' | 'split' | 'freeze' | 'magnet', toucher: 0 | 1 | -1
   const keys = Object.keys(eval(`({${body}})`));
   const dir = 'src/core/locales';
   const files = readdirSync(dir).filter((f) => f.endsWith('.ts'));
-  check('12 translated languages present', files.length === 12, files.join(','));
+  check('17 translated languages present', files.length === 17, files.join(','));
   for (const f of files) {
     const s = readFileSync(`${dir}/${f}`, 'utf8');
     const b = s.slice(s.indexOf('= {') + 3, s.lastIndexOf('};'));
