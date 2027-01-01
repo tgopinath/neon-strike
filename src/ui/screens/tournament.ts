@@ -1,5 +1,5 @@
 // 8-player knockout vs AI: quarter-final (Medium) → semi (Hard) → final (Expert).
-import { h, btn, icon, toast } from '../dom';
+import { h, btn, icon } from '../dom';
 import { t } from '../../core/i18n';
 import { Store } from '../../core/storage';
 import { audio } from '../../audio/audio';
